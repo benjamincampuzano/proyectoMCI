@@ -138,12 +138,13 @@ export const useUnifiedDashboard = () => {
         const q = (filters.search || '').toLowerCase();
         const status = filters.guestStatus;
         const byStatus = guestStats?.byStatus || {};
-        const funnel = [
+        const funnelStages = [
             { key: 'NUEVO', label: 'Nuevos', value: byStatus.NUEVO || 0, color: '#3b82f6' },
             { key: 'CONTACTADO', label: 'Contactados', value: byStatus.CONTACTADO || 0, color: '#f59e0b' },
             { key: 'CONSOLIDADO', label: 'Consolidados', value: byStatus.CONSOLIDADO || 0, color: '#8b5cf6' },
             { key: 'GANADO', label: 'Ganados', value: byStatus.GANADO || 0, color: '#10b981' },
-        ].filter((f) => (!status || f.key === status));
+        ];
+        const funnel = funnelStages.filter((f) => (!status || f.key === status));
 
         const topInviters = (guestStats?.topInviters || []).filter((r) =>
             !q || r.name?.toLowerCase().includes(q)
@@ -155,7 +156,7 @@ export const useUnifiedDashboard = () => {
             !q || r.fullName?.toLowerCase().includes(q) || (r.roles || []).join(' ').toLowerCase().includes(q)
         );
 
-        return { funnel, topInviters, byRed, activity, dailyChurch, cellTrend };
+        return { funnel, funnelStages, topInviters, byRed, activity, dailyChurch, cellTrend };
     }, [filters.search, filters.guestStatus, guestStats, activityRows, dailyChurch, cellTrend]);
 
     return {
@@ -163,7 +164,7 @@ export const useUnifiedDashboard = () => {
         module, setModule,
         dashboard, guestStats, lideresDoce,
         activityRows: filtered.activity, activityTotal,
-        funnel: filtered.funnel, topInviters: filtered.topInviters, byRed: filtered.byRed,
+        funnel: filtered.funnel, funnelStages: filtered.funnelStages, topInviters: filtered.topInviters, byRed: filtered.byRed,
         dailyChurch: filtered.dailyChurch, cellTrend: filtered.cellTrend,
         cellsBreakdown, cellsLoading, loadCellsBreakdown,
         loading, error, refresh: () => setRefreshKey((k) => k + 1),

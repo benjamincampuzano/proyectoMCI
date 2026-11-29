@@ -8,6 +8,7 @@ import {
 } from 'recharts';
 import { StatCard, ChartCard, ActivityFeed, DashboardSkeleton } from '../index';
 import DashboardFilters from './DashboardFilters';
+import FunnelChart from './FunnelChart';
 import UserActivityList from '../../UserActivityList';
 import useUnifiedDashboard from '../../../hooks/useUnifiedDashboard';
 import { exportUnifiedDashboard } from '../../../utils/dashboardExport';
@@ -33,24 +34,13 @@ const tooltipStyle = {
 
 const formatCOP = (v) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(v || 0));
 
-const FunnelMini = ({ funnel, onSelect }) => (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {funnel.map((f, i) => (
-            <button key={f.key} type="button" onClick={() => onSelect(f.key)} className="p-3.5 rounded-xl bg-white/[0.02] border border-[var(--ln-border-standard)] text-left hover:border-white/20 transition-all" title={`Filtrar por ${f.label}`}>
-                <span className="text-[11px] text-[var(--ln-text-tertiary)] weight-510 block">{i + 1}. {f.label}</span>
-                <span className="text-xl weight-590 mt-1 block" style={{ color: f.color }}>{f.value}</span>
-            </button>
-        ))}
-    </div>
-);
-
 const UnifiedDashboard = () => {
     const {
         filters, updateFilter, applyPreset, clearFilters,
         module, setModule,
         dashboard, guestStats, lideresDoce,
         activityRows, activityTotal,
-        funnel, topInviters, byRed,
+        funnel, funnelStages, topInviters, byRed,
         dailyChurch, cellTrend,
         cellsBreakdown, cellsLoading, loadCellsBreakdown,
         loading, error, refresh,
@@ -173,7 +163,11 @@ const UnifiedDashboard = () => {
                         </ChartCard>
                     </div>
                     <ChartCard title="Embudo de consolidación" subtitle="Clic en una etapa para filtrar el módulo Ganar">
-                        <FunnelMini funnel={funnel} onSelect={(key) => { updateFilter({ guestStatus: key }); setModule('ganar'); }} />
+                        <FunnelChart
+                            stages={funnelStages}
+                            activeKey={filters.guestStatus}
+                            onSelect={(key) => { updateFilter({ guestStatus: key }); setModule('ganar'); }}
+                        />
                     </ChartCard>
                 </div>
             )}
