@@ -21,10 +21,16 @@ const NetworkAssignment = () => {
             const allUsers = res.data;
             const user = JSON.parse(localStorage.getItem('user'));
 
-            // Filtrar basado en rol
-            let filteredUsers = allUsers;
-            // Incluir tanto LIDER_DOCE como LIDER_CELULA como líderes potenciales
-            let filteredLeaders = allUsers.filter(u => u.roles?.includes('LIDER_DOCE') || u.roles?.includes('LIDER_CELULA'));
+            // Filtrar basado en rol (excluyendo administradores, son solo administrativos)
+            let filteredUsers = allUsers.filter(u => {
+                const roles = (u.roles || []).map(r => typeof r === 'string' ? r : r.role?.name || r.name);
+                return !roles.includes('ADMIN');
+            });
+            // Incluir tanto LIDER_DOCE como LIDER_CELULA como líderes potenciales (excluyendo ADMIN)
+            let filteredLeaders = filteredUsers.filter(u => {
+                const roles = (u.roles || []).map(r => typeof r === 'string' ? r : r.role?.name || r.name);
+                return roles.includes('LIDER_DOCE') || roles.includes('LIDER_CELULA');
+            });
 
             if (user.roles?.includes('LIDER_DOCE')) {
                 // Para LIDER_DOCE, mostrar solo su red

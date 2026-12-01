@@ -440,10 +440,10 @@ const changePassword = async (req, res) => {
 
 const getAllUsers = async (req, res) => {
     try {
-        const { role, page = 1, limit, search, sexFilter, liderDoceFilter, export: exportAll, leadersOnly } = req.query;
+        const { role, page = 1, limit, search, sexFilter, liderDoceFilter, export: exportAll, leadersOnly, unassignedOnly } = req.query;
         const pageNum = parseInt(page);
 
-        // Handle leadersOnly request - return all leaders regardless of other filters
+        // Handle leadersOnly request - return all leaders regardless of other filters (exclude ADMIN)
         if (leadersOnly === 'true') {
             const leaderRoles = ['PASTOR', 'LIDER_DOCE', 'LIDER_CELULA'];
 
@@ -453,6 +453,9 @@ const getAllUsers = async (req, res) => {
                     roles: {
                         some: {
                             role: { name: { in: leaderRoles } }
+                        },
+                        none: {
+                            role: { name: 'ADMIN' }
                         }
                     }
                 },
@@ -480,6 +483,36 @@ const getAllUsers = async (req, res) => {
 
             return res.json({
                 users: leaders.map(formatUser)
+            });
+        }
+
+        // Handle unassignedOnly request - return disciples with no leader assigned in hierarchy (exclude ADMIN and leadership)
+        if (unassignedOnly === 'true') {
+            const unassignedUsers = await prisma.user.findMany({
+                where: {
+                    isDeleted: false,
+                    roles: {
+                        none: {
+                            role: { name: { in: ['ADMIN', 'PASTOR', 'LIDER_DOCE', 'LIDER_CELULA'] } }
+                        }
+                    },
+                    parents: {
+                        none: {}
+                    }
+                },
+                select: {
+                    id: true,
+                    email: true,
+                    phone: true,
+                    profile: { select: { fullName: true, birthDate: true, sex: true, network: true } },
+                    roles: { select: { role: { select: { name: true } } } }
+                },
+                take: parseInt(limit) || 100,
+                orderBy: { profile: { fullName: 'asc' } }
+            });
+
+            return res.json({
+                users: unassignedUsers.map(formatUser)
             });
         }
 

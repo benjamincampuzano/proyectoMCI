@@ -1,5 +1,5 @@
 import { Eye, EyeClosed, MapPin } from '@phosphor-icons/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { AsyncSearchSelect } from '../ui';
 import api from '../../utils/api';
@@ -25,6 +25,7 @@ const UserFormFields = ({
     fetchRelatedUsers
 }) => {
     const autoFilledRole = useRef(null);
+    const [autoLiderDoceSpouse, setAutoLiderDoceSpouse] = useState(null);
 
     const filterLeaderSuggestions = (users) => {
         if (!currentUser) return users;
@@ -32,6 +33,10 @@ const UserFormFields = ({
         if (currentUser.spouseId) excludedIds.add(currentUser.spouseId);
         return (users || []).filter(u => !excludedIds.has(u.id) && !excludedIds.has(parseInt(u.id)));
     };
+
+    // El segundo Líder 12 se habilita solo cuando el primero tiene pareja registrada.
+    const selectedLiderDoceSpouseId = (formData.liderDoceSpouseIds || [])[0];
+    const canSelectLiderDoceSpouse = Boolean((formData.liderDoceIds || [])[0] && selectedLiderDoceSpouseId);
     // Fetch related users when editing to avoid "Cargando..." issue
     useEffect(() => {
         if (mode === 'edit' && fetchRelatedUsers) {
@@ -459,17 +464,42 @@ const UserFormFields = ({
                                                 selectedValue={
                                                     lideresDoce.find(l => l.id === parseInt((formData.liderDoceIds || [])[index])) ||
                                                     relatedUsersCache[(formData.liderDoceIds || [])[index]] ||
+                                                    (index === 1 ? autoLiderDoceSpouse : null) ||
                                                     ((formData.liderDoceIds || [])[index] ? { id: formData.liderDoceIds[index], fullName: 'Cargando...' } : null)
                                                 }
                                                 onSelect={(user) => {
                                                     const newLiderDoceIds = [...(formData.liderDoceIds || [])];
-                                                    newLiderDoceIds[index] = user?.id || '';
-                                                    let newLiderDoceSpouseIds = [...(formData.liderDoceSpouseIds || [])];
-                                                    newLiderDoceSpouseIds[index] = user?.spouseId?.toString() || '';
+                                                    const newLiderDoceSpouseIds = [...(formData.liderDoceSpouseIds || [])];
+                                                    const leaderId = user?.id?.toString() || '';
+                                                    const spouseId = user?.spouseId?.toString() || '';
+
+                                                    if (index === 0) {
+                                                        newLiderDoceIds[0] = leaderId;
+                                                        newLiderDoceSpouseIds[0] = spouseId;
+                                                        // La pareja del líder pasa automáticamente al segundo espacio.
+                                                        if (spouseId) {
+                                                            newLiderDoceIds[1] = spouseId;
+                                                            newLiderDoceSpouseIds[1] = leaderId;
+                                                            setAutoLiderDoceSpouse({
+                                                                id: spouseId,
+                                                                fullName: user?.spouse?.profile?.fullName || user?.spouse?.fullName || 'Pareja del Líder 12'
+                                                            });
+                                                        } else {
+                                                            newLiderDoceIds[1] = '';
+                                                            newLiderDoceSpouseIds[1] = '';
+                                                            setAutoLiderDoceSpouse(null);
+                                                        }
+                                                    } else {
+                                                        newLiderDoceIds[1] = leaderId;
+                                                        newLiderDoceSpouseIds[1] = newLiderDoceIds[0] || '';
+                                                        setAutoLiderDoceSpouse(null);
+                                                    }
+
                                                     setFormData({ ...formData, liderDoceIds: newLiderDoceIds, liderDoceSpouseIds: newLiderDoceSpouseIds });
                                                 }}
-                                                placeholder="Buscar líder de 12..."
+                                                placeholder={index === 1 && !canSelectLiderDoceSpouse ? 'Sin pareja registrada' : 'Buscar líder de 12...'}
                                                 labelKey="fullName"
+                                                disabled={index === 1 && !canSelectLiderDoceSpouse}
                                             />
                                         )}
                                     </div>

@@ -82,6 +82,10 @@ const getNetwork = async (req, res) => {
 
         if (!rootUser) return res.status(404).json({ error: 'User not found' });
 
+        if (rootUser.roles.some(r => r.role?.name === 'ADMIN')) {
+            return res.status(400).json({ error: 'Los usuarios administradores son administrativos y no forman parte de la red de discipulado' });
+        }
+
         // Helper to recursively build tree
         // Note: Doing deep recursion with single query is hard. 
         // We will fetch all descendants first (using our CTE util) and then structure them in memory.
@@ -153,7 +157,12 @@ const getNetwork = async (req, res) => {
 
         const allUsers = await prisma.user.findMany({
             where: {
-                id: { in: allIds }
+                id: { in: allIds },
+                roles: {
+                    none: {
+                        role: { name: 'ADMIN' }
+                    }
+                }
             },
             select: {
                 id: true,
@@ -385,7 +394,12 @@ const getAvailableUsers = async (req, res) => {
         // possibly filtered by network if not admin.
 
         let whereClause = {
-            id: { not: parseInt(leaderId) }
+            id: { not: parseInt(leaderId) },
+            roles: {
+                none: {
+                    role: { name: 'ADMIN' }
+                }
+            }
         };
 
         if (primaryRole !== 'ADMIN' && primaryRole !== 'PASTOR') {
@@ -460,13 +474,16 @@ const assignUserToLeader = async (req, res) => {
 
         // Determine hierarchy role based on leader's primary role
         const leaderRoles = leader.roles.map(r => r.role.name);
+        if (leaderRoles.includes('ADMIN')) {
+            return res.status(400).json({ error: 'Los usuarios administradores son administrativos y no forman parte de la red de discipulado' });
+        }
         let hierarchyRole = 'DISCIPULO';
         if (leaderRoles.includes('PASTOR')) hierarchyRole = 'PASTOR';
         else if (leaderRoles.includes('LIDER_DOCE')) hierarchyRole = 'LIDER_DOCE';
         else if (leaderRoles.includes('LIDER_CELULA')) hierarchyRole = 'LIDER_CELULA';
 
-        // Verificar que el líder tenga un rol válido en la jerarquía
-        const validHierarchyRoles = ['ADMIN', 'PASTOR', 'LIDER_DOCE', 'LIDER_CELULA'];
+        // Verificar que el líder tenga un rol válido en la jerarquía (excluyendo ADMIN)
+        const validHierarchyRoles = ['PASTOR', 'LIDER_DOCE', 'LIDER_CELULA'];
         if (!leaderRoles.some(r => validHierarchyRoles.includes(r))) {
             return res.status(400).json({ error: 'El líder asignado no tiene un rol válido en la jerarquía' });
         }
@@ -476,6 +493,9 @@ const assignUserToLeader = async (req, res) => {
             where: { userId: childId },
             include: { role: true }
         });
+        if (targetUserRoles.some(r => r.role?.name === 'ADMIN')) {
+            return res.status(400).json({ error: 'Los usuarios administradores son administrativos y no pueden asignarse a una red' });
+        }
         const targetRole = targetUserRoles[0]?.role.name || 'DISCIPULO';
 
         const requesterRoles = req.user.roles || [];
