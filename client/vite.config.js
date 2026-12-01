@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,10 +13,12 @@ const clientDir = path.dirname(fileURLToPath(import.meta.url))
 const REGISTRATION_PATH = REGISTRATION_SOCIAL_PREVIEW.path
 const REGISTRATION_DIR = REGISTRATION_PATH.replace(/^\//, '')
 const REGISTRATION_URL = getSocialPreviewUrl()
-const REGISTRATION_IMAGE = getSocialPreviewImageUrl()
 const REGISTRATION_TITLE = REGISTRATION_SOCIAL_PREVIEW.title
 const REGISTRATION_DESCRIPTION = REGISTRATION_SOCIAL_PREVIEW.description
 const REGISTRATION_IMAGE_ALT = REGISTRATION_SOCIAL_PREVIEW.imageAlt
+
+const getApiUrl = (command = 'build') =>
+  (loadEnv(command, clientDir, '').VITE_API_URL || '').replace(/\/$/, '')
 
 // Los crawlers de WhatsApp y redes sociales no ejecutan JavaScript: necesitan
 // los metadatos en el HTML que devuelve la URL. En desarrollo se adaptan en
@@ -25,7 +27,7 @@ const REGISTRATION_IMAGE_ALT = REGISTRATION_SOCIAL_PREVIEW.imageAlt
 const registrationSocialPreview = () => {
   let isBuild = false
 
-  function applyRegistrationMeta(html) {
+  function applyRegistrationMeta(html, imageUrl) {
     let output = html
 
     const meta = [
@@ -33,11 +35,11 @@ const registrationSocialPreview = () => {
       ['property', 'og:title', REGISTRATION_TITLE],
       ['property', 'og:description', REGISTRATION_DESCRIPTION],
       ['property', 'og:url', REGISTRATION_URL],
-      ['property', 'og:image', REGISTRATION_IMAGE],
+      ['property', 'og:image', imageUrl],
       ['property', 'og:image:alt', REGISTRATION_IMAGE_ALT],
       ['name', 'twitter:title', REGISTRATION_TITLE],
       ['name', 'twitter:description', REGISTRATION_DESCRIPTION],
-      ['name', 'twitter:image', REGISTRATION_IMAGE],
+      ['name', 'twitter:image', imageUrl],
       ['name', 'twitter:image:alt', REGISTRATION_IMAGE_ALT],
     ]
 
@@ -62,7 +64,12 @@ const registrationSocialPreview = () => {
     },
     transformIndexHtml(html, ctx) {
       const currentPath = (ctx?.path || '').split('?')[0].replace(/\/$/, '') || '/'
-      return currentPath === REGISTRATION_PATH ? applyRegistrationMeta(html) : html
+      if (currentPath !== REGISTRATION_PATH) return html
+      const imageUrl = getSocialPreviewImageUrl(
+        REGISTRATION_SOCIAL_PREVIEW,
+        getApiUrl(ctx?.command || 'build')
+      )
+      return applyRegistrationMeta(html, imageUrl)
     },
     closeBundle() {
       if (!isBuild) return
@@ -74,7 +81,10 @@ const registrationSocialPreview = () => {
       fs.mkdirSync(targetDir, { recursive: true })
       fs.writeFileSync(
         path.join(targetDir, 'index.html'),
-        applyRegistrationMeta(fs.readFileSync(source, 'utf8'))
+        applyRegistrationMeta(fs.readFileSync(source, 'utf8'), getSocialPreviewImageUrl(
+          REGISTRATION_SOCIAL_PREVIEW,
+          getApiUrl('build')
+        ))
       )
     },
     configurePreviewServer(server) {

@@ -92,6 +92,7 @@ model LoginSetting {
   id              Int      @id @default(autoincrement())
   mediaType       String   @default("IMAGE")
   mediaUrl        String
+  socialImageUrl  String?
   welcomeTitle    String?
   welcomeSubtitle String?
   updatedBy       Int?

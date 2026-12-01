@@ -52,11 +52,17 @@ const handleUpload = (req, res, next) => {
     });
 };
 
+// Público: los crawlers de WhatsApp/redes necesitan resolver la imagen sin sesión.
+router.get('/social-image', loginSettingController.getSocialImage);
+
 router.get('/', loginSettingController.getLoginSetting);
 
 // ADMIN-only intencional: la pantalla de login es global del sistema
 router.put('/', authenticate, isAdmin, loginSettingController.updateLoginSetting);
 
 router.post('/upload', authenticate, isAdmin, handleUpload, loginSettingController.uploadLoginMedia);
+
+// Imagen usada como og:image en /registro-convenciones (JPG/PNG/WEBP).
+router.post('/upload-social-image', authenticate, isAdmin, handleUpload, loginSettingController.uploadSocialImage);
 
 module.exports = router;

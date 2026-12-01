@@ -27,6 +27,16 @@ export default defineConfig([
     },
   },
   {
+    // Configuraciones de build/tooling de Node: `process` y otros globals
+    // de servidor de proceso no forman parte del navegador.
+    files: ['vite.config.js', 'vitest.config.js', 'vite.config.ts', 'vitest.config.ts', '*.config.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: [
       'tests/**/*.{js,jsx}',
       'tests/*.{js,jsx}',

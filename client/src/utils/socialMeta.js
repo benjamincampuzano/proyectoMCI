@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { getSocialPreviewImageUrl, getSocialPreviewUrl } from '../config/socialPreview';
+import { mediaOrigin } from './api';
 
 const setMeta = (attribute, key, content) => {
     let tag = document.head.querySelector(`meta[${attribute}="${key}"]`);
@@ -22,7 +23,7 @@ export const applySocialMeta = (preview) => {
     const canonical = document.head.querySelector('link[rel="canonical"]');
     if (canonical) canonical.href = getSocialPreviewUrl(preview);
 
-    const imageUrl = getSocialPreviewImageUrl(preview);
+    const imageUrl = getSocialPreviewImageUrl(preview, mediaOrigin);
     setMeta('name', 'description', preview.description);
     setMeta('property', 'og:title', preview.title);
     setMeta('property', 'og:description', preview.description);

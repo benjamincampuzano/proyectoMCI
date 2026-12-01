@@ -14,6 +14,7 @@ import { Button } from '../ui';
 const DEFAULT_SETTING = {
     mediaType: 'IMAGE',
     mediaUrl: '',
+    socialImageUrl: '',
     welcomeTitle: 'Bienvenido a Somos MCI Manizales',
     welcomeSubtitle: 'Ingresa a tu cuenta para continuar'
 };
@@ -38,9 +39,12 @@ const TypeButton = ({ active, onClick, icon: Icon, label }) => (
 const LoginSettings = () => {
     const [setting, setSetting] = useState(DEFAULT_SETTING);
     const [urlInput, setUrlInput] = useState('');
+    const [socialUrlInput, setSocialUrlInput] = useState('');
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [socialUploading, setSocialUploading] = useState(false);
     const fileInputRef = useRef(null);
+    const socialFileInputRef = useRef(null);
 
     useEffect(() => {
         api.get('/login-setting')
@@ -48,10 +52,12 @@ const LoginSettings = () => {
                 setSetting({
                     mediaType: res.data.mediaType || 'IMAGE',
                     mediaUrl: res.data.mediaUrl || '',
+                    socialImageUrl: res.data.socialImageUrl || '',
                     welcomeTitle: res.data.welcomeTitle || DEFAULT_SETTING.welcomeTitle,
                     welcomeSubtitle: res.data.welcomeSubtitle || DEFAULT_SETTING.welcomeSubtitle
                 });
                 setUrlInput(res.data.mediaUrl || '');
+                setSocialUrlInput(res.data.socialImageUrl || '');
             })
             .catch(() => {});
     }, []);
@@ -83,9 +89,38 @@ const LoginSettings = () => {
         }
     };
 
+    const handleSocialFileSelect = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        setSocialUploading(true);
+        try {
+            const res = await api.post('/login-setting/upload-social-image', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            setSetting((prev) => ({ ...prev, socialImageUrl: res.data.mediaUrl }));
+            setSocialUrlInput(res.data.mediaUrl);
+            toast.success('Imagen para compartir subida. Guarda los cambios para aplicarla.');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Error al subir la imagen para compartir.');
+        } finally {
+            setSocialUploading(false);
+            if (socialFileInputRef.current) socialFileInputRef.current.value = '';
+        }
+    };
+
     const handleReset = () => {
-        setSetting((prev) => ({ ...prev, mediaType: 'IMAGE', mediaUrl: '' }));
+        setSetting((prev) => ({
+            ...prev,
+            mediaType: 'IMAGE',
+            mediaUrl: '',
+            socialImageUrl: ''
+        }));
         setUrlInput('');
+        setSocialUrlInput('');
     };
 
     const handleSave = async () => {
@@ -94,16 +129,19 @@ const LoginSettings = () => {
             const res = await api.put('/login-setting', {
                 mediaType: setting.mediaType,
                 mediaUrl: urlInput.trim(),
+                socialImageUrl: socialUrlInput.trim(),
                 welcomeTitle: setting.welcomeTitle,
                 welcomeSubtitle: setting.welcomeSubtitle
             });
             setSetting({
                 mediaType: res.data.mediaType || 'IMAGE',
                 mediaUrl: res.data.mediaUrl || '',
+                socialImageUrl: res.data.socialImageUrl || '',
                 welcomeTitle: res.data.welcomeTitle || DEFAULT_SETTING.welcomeTitle,
                 welcomeSubtitle: res.data.welcomeSubtitle || DEFAULT_SETTING.welcomeSubtitle
             });
             setUrlInput(res.data.mediaUrl || '');
+            setSocialUrlInput(res.data.socialImageUrl || '');
             toast.success('Configuración de bienvenida guardada.');
         } catch (error) {
             toast.error(error.response?.data?.message || 'Error al guardar la configuración.');
@@ -113,6 +151,7 @@ const LoginSettings = () => {
     };
 
     const previewSrc = resolveMediaUrl(setting.mediaUrl) || setting.mediaUrl;
+    const socialPreviewSrc = setting.socialImageUrl ? resolveMediaUrl(setting.socialImageUrl) || setting.socialImageUrl : '';
 
     return (
         <div className="animate-in fade-in duration-300 space-y-8">
@@ -217,6 +256,45 @@ const LoginSettings = () => {
                             <p className="text-[11px] text-[var(--ln-text-tertiary)] opacity-60 mt-2">
                                 Imágenes (jpg, png, webp, gif, svg) o videos (mp4, webm, ogg, mov). Máximo 30MB.
                             </p>
+                        </div>
+
+                        <div>
+                            <label className="block text-[11px] weight-590 uppercase tracking-widest mb-3 text-[var(--ln-text-tertiary)]">Imagen para redes sociales</label>
+                            <input
+                                ref={socialFileInputRef}
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={handleSocialFileSelect}
+                                className="hidden"
+                            />
+                            <Button
+                                variant="ghost"
+                                icon={UploadSimple}
+                                loading={socialUploading}
+                                onClick={() => socialFileInputRef.current?.click()}
+                                className="w-full"
+                            >
+                                {socialUploading ? 'Subiendo imagen...' : 'Subir imagen para compartir'}
+                            </Button>
+                            <input
+                                type="text"
+                                value={socialUrlInput}
+                                onChange={(e) => {
+                                    setSocialUrlInput(e.target.value);
+                                    setSetting((prev) => ({ ...prev, socialImageUrl: e.target.value.trim() }));
+                                }}
+                                className={inputClass}
+                                placeholder="https://... o /media/archivo.png"
+                            />
+                            <p className="text-[11px] text-[var(--ln-text-tertiary)] opacity-60 mt-2">
+                                JPG, PNG o WEBP (máx. 30MB). Se usa como imagen al compartir /registro-convenciones.
+                            </p>
+
+                            {socialPreviewSrc && (
+                                <div className="mt-3 aspect-video rounded-2xl overflow-hidden border border-[var(--ln-border-standard)] bg-black/40">
+                                    <img src={socialPreviewSrc} alt="Vista previa imagen para redes" className="w-full h-full object-cover" />
+                                </div>
+                            )}
                         </div>
 
                         <div>
