@@ -30,7 +30,6 @@ export default defineConfig([
     files: [
       'tests/**/*.{js,jsx}',
       'tests/*.{js,jsx}',
-      '**/*.cy.{js,jsx}',
       '**/__tests__/**/*.{js,jsx}',
       '**/*.test.{js,jsx}',
     ],
@@ -39,8 +38,6 @@ export default defineConfig([
         ...globals.browser,
         ...globals.mocha,
         ...globals.jest,
-        cy: 'readonly',
-        Cypress: 'readonly',
         describe: 'readonly',
         context: 'readonly',
         it: 'readonly',

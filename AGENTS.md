@@ -39,10 +39,6 @@ pnpm run verify-users        # Verifies test users exist
 pnpm run check-roles         # Checks role assignments
 pnpm run manage-users        # Interactive menu for test user management
 
-# Cypress end-to-end tests
-pnpm run test:open    # Interactive GUI
-pnpm run test:run     # Full suite (headless)
-
 # Playwright E2E suite (per-role sidebar, route access, and API permission checks)
 pnpm run test:e2e     # Full suite (headless)
 pnpm run test:e2e:ui  # Interactive GUI

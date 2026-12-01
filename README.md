@@ -187,8 +187,9 @@ pnpm run manage-users         # Gestionar usuarios (menú interactivo)
 pnpm run menu-usuarios        # Menú de usuarios
 
 # Tests
-pnpm run test:open    # Abrir Cypress
-pnpm run test:run     # Ejecutar tests
+pnpm test                 # Unitarios (Vitest)
+pnpm run test:e2e         # E2E headless (Playwright)
+pnpm run test:e2e:ui      # E2E interactivo (Playwright)
 ```
 
 ---
