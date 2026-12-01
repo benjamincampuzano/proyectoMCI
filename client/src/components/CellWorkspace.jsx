@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { SquaresFour, ClipboardText, ArrowsClockwise } from '@phosphor-icons/react';
 import { Card, Button } from './ui';
 import CellManagement from './CellManagement';
@@ -14,7 +14,7 @@ const CellWorkspace = ({ moduleCoordinator, moduleSubCoordinator, moduleTreasure
     const [cells, setCells] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchCells = async () => {
+    const fetchCells = useCallback(async () => {
         setLoading(true);
         try {
             const res = await api.get('/enviar/cells');
@@ -27,13 +27,9 @@ const CellWorkspace = ({ moduleCoordinator, moduleSubCoordinator, moduleTreasure
                     cell.members?.some(memberId => memberId === user?.id) ||
                     cell.leaderId === user?.id
                 );
-                if (userCell) {
-                    setSelectedCellId(userCell.id);
-                } else if (data.length > 0) {
-                    setSelectedCellId(data[0].id);
-                }
-            } else if (data.length > 0 && !selectedCellId) {
-                setSelectedCellId(data[0].id);
+                setSelectedCellId(userCell?.id ?? data[0]?.id ?? null);
+            } else {
+                setSelectedCellId(prev => prev ?? data[0]?.id ?? null);
             }
         } catch (error) {
             console.error('Error fetching cells:', error);
@@ -41,11 +37,11 @@ const CellWorkspace = ({ moduleCoordinator, moduleSubCoordinator, moduleTreasure
         } finally {
             setLoading(false);
         }
-    };
+    }, [hasAnyRole, user?.id]);
 
     useEffect(() => {
-        fetchCells();
-    }, []);
+        void Promise.resolve().then(fetchCells);
+    }, [fetchCells]);
 
     return (
         <div className="space-y-6">
@@ -107,7 +103,6 @@ const CellWorkspace = ({ moduleCoordinator, moduleSubCoordinator, moduleTreasure
                     ) : (
                         <CellManagement
                             selectedCellId={selectedCellId}
-                            setSelectedCellId={setSelectedCellId}
                             cells={cells}
                             setCells={setCells}
                             moduleCoordinator={moduleCoordinator}

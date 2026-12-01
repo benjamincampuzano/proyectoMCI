@@ -39,7 +39,7 @@ const useCellAttendance = (externalSelectedCellId = null, externalSetSelectedCel
             setSelectedCell(null);
             setError(err.userMessage || 'Error fetching cells');
         }
-    }, []);
+    }, [setSelectedCell]);
 
     const fetchCellMembers = useCallback(async () => {
         if (!selectedCell) return;

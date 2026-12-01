@@ -57,7 +57,7 @@ const Layout = () => {
         if (user) {
             checkKidsAccess();
         }
-    }, [user, isAdmin]);
+    }, [user, isAdmin, hasAnyRole]);
 
     if (!user) return <Outlet />;
 

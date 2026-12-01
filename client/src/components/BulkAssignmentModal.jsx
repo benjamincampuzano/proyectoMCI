@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Users, UserPlus, X, MagnifyingGlass } from '@phosphor-icons/react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
@@ -17,14 +17,15 @@ const BulkAssignmentModal = ({ isOpen, onClose, onSuccess }) => {
     const [liderDoceFilter, setLiderDoceFilter] = useState(null);
     const [roleFilter, setRoleFilter] = useState('');
     const [networkFilter, setNetworkFilter] = useState('');
+    const liderDoceId = liderDoceFilter?.id;
 
-    const fetchUnassignedPeople = async () => {
+    const fetchUnassignedPeople = useCallback(async () => {
         setFetchingPeople(true);
         try {
             const response = await api.get('/users/without-cell', {
                 params: {
                     search: searchTerm,
-                    liderDoceId: liderDoceFilter?.id,
+                    liderDoceId,
                     role: roleFilter,
                     network: networkFilter,
                     limit: 500 // Fetch a larger set for bulk assignment
@@ -37,13 +38,13 @@ const BulkAssignmentModal = ({ isOpen, onClose, onSuccess }) => {
         } finally {
             setFetchingPeople(false);
         }
-    };
+    }, [searchTerm, liderDoceId, roleFilter, networkFilter]);
 
     useEffect(() => {
         if (isOpen) {
             void Promise.resolve().then(() => fetchUnassignedPeople());
         }
-    }, [isOpen, searchTerm, liderDoceFilter, roleFilter, networkFilter]);
+    }, [isOpen, fetchUnassignedPeople]);
 
     const togglePerson = (id) => {
         const newSelected = new Set(selectedPeople);

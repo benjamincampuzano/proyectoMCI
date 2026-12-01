@@ -29,7 +29,7 @@ const PostLoginAttendanceModal = () => {
     if (!loading && !user) {
       void Promise.resolve().then(() => setHasChecked(false));
     }
-  }, [loading, user, hasChecked]);
+  }, [loading, user, hasChecked, hasAnyRole]);
 
   const handleSave = async (report) => {
     const today = format(new Date(), 'yyyy-MM-dd');

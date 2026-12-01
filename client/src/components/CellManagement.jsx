@@ -45,7 +45,6 @@ const CellManagement = ({
     moduleSubCoordinator,
     moduleTreasurer,
     selectedCellId,
-    setSelectedCellId,
     cells,
     setCells
 }) => {
@@ -278,9 +277,9 @@ const CellManagement = ({
     useEffect(() => {
         if (selectedCellId && cells.length > 0) {
             const cell = cells.find(c => c.id === selectedCellId);
-            if (cell) setSelectedCell(cell);
+            if (cell) void Promise.resolve().then(() => setSelectedCell(cell));
         } else {
-            setSelectedCell(null);
+            void Promise.resolve().then(() => setSelectedCell(null));
         }
     }, [selectedCellId, cells]);
 
