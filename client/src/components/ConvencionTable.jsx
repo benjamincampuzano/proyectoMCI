@@ -1,4 +1,5 @@
 import { Calendar, CurrencyDollar, Users, Pen, Trash, UserCheck } from '@phosphor-icons/react';
+import { formatStoredDate } from '../utils/dateUtils';
 
 const formatCurrency = (amount) => {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(amount);
@@ -56,10 +57,10 @@ const ConvencionTable = ({ conventions, onSelect, onEdit, onDelete, canModify })
                                         <div className="flex flex-col text-sm text-gray-500 dark:text-gray-400">
                                             <span className="flex items-center gap-1">
                                                 <Calendar size={14} />
-                                                {new Date(conv.startDate).toLocaleDateString()}
+                                                {formatStoredDate(conv.startDate)}
                                             </span>
                                             <span className="text-xs opacity-75">
-                                                - {new Date(conv.endDate).toLocaleDateString()}
+                                                - {formatStoredDate(conv.endDate)}
                                             </span>
                                         </div>
                                     </td>
@@ -134,7 +135,7 @@ const ConvencionTable = ({ conventions, onSelect, onEdit, onDelete, canModify })
                                         </span>
                                         <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
                                             <Calendar size={13} />
-                                            {new Date(conv.startDate).toLocaleDateString()} - {new Date(conv.endDate).toLocaleDateString()}
+                                            {formatStoredDate(conv.startDate)} - {formatStoredDate(conv.endDate)}
                                         </span>
                                     </div>
                                     <h3 className="text-base font-bold text-gray-900 dark:text-white leading-snug">

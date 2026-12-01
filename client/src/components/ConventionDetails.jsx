@@ -6,7 +6,8 @@ import api from '../utils/api';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { useAuth } from '../context/AuthContext';
-import { AsyncSearchSelect, StatCard } from './ui';
+import { AsyncSearchSelect, Button, Modal, StatCard } from './ui';
+import { formatStoredDate, toDateInputValue } from '../utils/dateUtils';
 import BalanceReport from './BalanceReport';
 import ConfirmationModal from './ConfirmationModal';
 
@@ -226,8 +227,8 @@ const ConventionDetails = ({ convention, onBack, onRefresh }) => {
             mezzanineCost: convention.mezzanineCost || 0,
             transportCost: convention.transportCost || 0,
             accommodationCost: convention.accommodationCost || 0,
-            startDate: new Date(convention.startDate + 'T00:00:00').toISOString().split('T')[0],
-            endDate: new Date(convention.endDate + 'T00:00:00').toISOString().split('T')[0],
+            startDate: toDateInputValue(convention.startDate),
+            endDate: toDateInputValue(convention.endDate),
             liderDoceIds: convention.liderDoceIds || [],
             coordinatorId: convention.coordinatorId || null
         });
@@ -433,7 +434,7 @@ const ConventionDetails = ({ convention, onBack, onRefresh }) => {
                             {convention.type} {convention.year}
                         </h2>
                         <p className="text-gray-500 dark:text-gray-400">
-                            {new Date(convention.startDate).toLocaleDateString('es-CO', { timeZone: 'UTC' })} - {new Date(convention.endDate).toLocaleDateString('es-CO', { timeZone: 'UTC' })}
+                            {formatStoredDate(convention.startDate)} - {formatStoredDate(convention.endDate)}
                         </p>
                     </div>
                 </div>
@@ -917,609 +918,578 @@ const ConventionDetails = ({ convention, onBack, onRefresh }) => {
             )}
 
             {/* Registration Modal */}
-            {showRegisterModal && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Registrar Asistente</h3>
-                            <button onClick={() => setShowRegisterModal(false)} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                                <XCircle size={24} />
-                            </button>
+            <Modal
+                isOpen={showRegisterModal}
+                onClose={() => setShowRegisterModal(false)}
+                title="Registrar Asistente"
+                size="md"
+            >
+                <form onSubmit={handleRegister} className="flex flex-col min-h-0">
+                    <Modal.Content className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Usuario
+                            </label>
+                            <AsyncSearchSelect
+                                fetchItems={(term) => {
+                                    const params = { search: term };
+                                    if (convention.type === 'HOMBRES') params.sex = 'HOMBRE';
+                                    if (convention.type === 'MUJERES') params.sex = 'MUJER';
+                                    return api.get('/users/search', { params })
+                                        .then(res => res.data);
+                                }}
+                                selectedValue={selectedUserId}
+                                onSelect={(user) => setSelectedUserId(user?.id || null)}
+                                placeholder="Buscar por nombre..."
+                                labelKey="fullName"
+                            />
                         </div>
-                        <form onSubmit={handleRegister} className="p-6 space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Usuario
-                                </label>
-                                <AsyncSearchSelect
-                                    fetchItems={(term) => {
-                                        const params = { search: term };
-                                        if (convention.type === 'HOMBRES') params.sex = 'HOMBRE';
-                                        if (convention.type === 'MUJERES') params.sex = 'MUJER';
-                                        return api.get('/users/search', { params })
-                                            .then(res => res.data);
-                                    }}
-                                    selectedValue={selectedUserId}
-                                    onSelect={(user) => setSelectedUserId(user?.id || null)}
-                                    placeholder="Buscar por nombre..."
-                                    labelKey="fullName"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Tipo de Entrada
-                                </label>
-                                <select
-                                    value={ticketType}
-                                    onChange={(e) => setTicketType(e.target.value)}
-                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="VIP_PLATEA">VIP Platea {convention.vipPlateaCost > 0 && `(+${formatCurrency(convention.vipPlateaCost)})`}</option>
-                                    <option value="GENERAL">General {convention.generalCost > 0 && `(+${formatCurrency(convention.generalCost)})`}</option>
-                                    <option value="MEZZANINE">Mezzanine {convention.mezzanineCost > 0 && `(+${formatCurrency(convention.mezzanineCost)})`}</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Porcentaje de Descuento (%)
-                                </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    value={discount}
-                                    onChange={(e) => setDiscount(e.target.value)}
-                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div className="flex items-center space-x-2 pt-2">
-                                <input
-                                    type="checkbox"
-                                    id="needsTransport"
-                                    checked={needsTransport}
-                                    onChange={(e) => setNeedsTransport(e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                                />
-                                <label htmlFor="needsTransport" className="text-sm text-gray-700 dark:text-gray-300">
-                                    Necesita Transporte {convention.transportCost > 0 && `(+${formatCurrency(convention.transportCost)})`}
-                                </label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <input
-                                    type="checkbox"
-                                    id="needsAccommodation"
-                                    checked={needsAccommodation}
-                                    onChange={(e) => setNeedsAccommodation(e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                                />
-                                <label htmlFor="needsAccommodation" className="text-sm text-gray-700 dark:text-gray-300">
-                                    Necesita Hotel {convention.accommodationCost > 0 && `(+${formatCurrency(convention.accommodationCost)})`}
-                                </label>
-                            </div>
-                            <div className="pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={loading || !selectedUserId}
-                                    className="w-full py-2 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50"
-                                >
-                                    {loading ? 'Registrando...' : 'Confirmar Inscripción'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Tipo de Entrada
+                            </label>
+                            <select
+                                value={ticketType}
+                                onChange={(e) => setTicketType(e.target.value)}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            >
+                                <option value="VIP_PLATEA">VIP Platea {convention.vipPlateaCost > 0 && `(+${formatCurrency(convention.vipPlateaCost)})`}</option>
+                                <option value="GENERAL">General {convention.generalCost > 0 && `(+${formatCurrency(convention.generalCost)})`}</option>
+                                <option value="MEZZANINE">Mezzanine {convention.mezzanineCost > 0 && `(+${formatCurrency(convention.mezzanineCost)})`}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Porcentaje de Descuento (%)
+                            </label>
+                            <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={discount}
+                                onChange={(e) => setDiscount(e.target.value)}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            />
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <input
+                                type="checkbox"
+                                id="needsTransport"
+                                checked={needsTransport}
+                                onChange={(e) => setNeedsTransport(e.target.checked)}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <label htmlFor="needsTransport" className="text-sm text-gray-700 dark:text-gray-300">
+                                Necesita Transporte {convention.transportCost > 0 && `(+${formatCurrency(convention.transportCost)})`}
+                            </label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <input
+                                type="checkbox"
+                                id="needsAccommodation"
+                                checked={needsAccommodation}
+                                onChange={(e) => setNeedsAccommodation(e.target.checked)}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <label htmlFor="needsAccommodation" className="text-sm text-gray-700 dark:text-gray-300">
+                                Necesita Hotel {convention.accommodationCost > 0 && `(+${formatCurrency(convention.accommodationCost)})`}
+                            </label>
+                        </div>
+                    </Modal.Content>
+                    <Modal.Footer>
+                        <div className="flex justify-end">
+                            <Button type="submit" loading={loading} disabled={!selectedUserId}>
+                                Confirmar Inscripción
+                            </Button>
+                        </div>
+                    </Modal.Footer>
+                </form>
+            </Modal>
 
             {/* Payment Modal */}
-            {showPaymentModal && selectedRegistration && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Registrar Abono</h3>
-                            <button onClick={() => setShowPaymentModal(false)} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                                <XCircle size={24} />
-                            </button>
-                        </div>
-                        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 mx-6 mt-6 rounded-lg">
-                            <div className="flex justify-between text-sm mb-1">
+            <Modal
+                isOpen={showPaymentModal && !!selectedRegistration}
+                onClose={() => setShowPaymentModal(false)}
+                title="Registrar Abono"
+                size="md"
+            >
+                <form onSubmit={handlePayment} className="flex flex-col min-h-0">
+                    <Modal.Content className="space-y-4">
+                        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg space-y-1">
+                            <div className="flex justify-between text-sm">
                                 <span className="text-gray-600 dark:text-gray-400">Usuario:</span>
                                 <span className="font-medium text-gray-900 dark:text-white">
-                                    {selectedRegistration.fullName || selectedRegistration.user?.fullName}
+                                    {selectedRegistration?.fullName || selectedRegistration?.user?.fullName}
                                 </span>
                             </div>
                             <div className="flex justify-between text-sm">
                                 <span className="text-gray-600 dark:text-gray-400">Saldo Pendiente:</span>
-                                <span className="font-bold text-red-500 dark:text-red-400">{formatCurrency(selectedRegistration.balance)}</span>
+                                <span className="font-bold text-red-500 dark:text-red-400">{formatCurrency(selectedRegistration?.balance)}</span>
                             </div>
                         </div>
-                        <form onSubmit={handlePayment} className="p-6 space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Monto a Abonar
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        step="0.01"
-                                        value={paymentAmount}
-                                        onChange={(e) => setPaymentAmount(e.target.value)}
-                                        className="w-full pl-8 pr-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        required
-                                    />
-                                </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Monto a Abonar
+                            </label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="0.01"
+                                    value={paymentAmount}
+                                    onChange={(e) => setPaymentAmount(e.target.value)}
+                                    className="w-full pl-8 pr-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                    required
+                                />
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Tipo de Pago
-                                </label>
-                                <select
-                                    value={paymentType}
-                                    onChange={(e) => setPaymentType(e.target.value)}
-                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="CONVENTION">Convención</option>
-                                    <option value="TRANSPORT">Transporte</option>
-                                    <option value="ACCOMMODATION">Hospedaje</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Notas (Opcional)
-                                </label>
-                                <textarea
-                                    value={paymentNotes}
-                                    onChange={(e) => setPaymentNotes(e.target.value)}
-                                    rows="3"
-                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                ></textarea>
-                            </div>
-                            <div className="pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="w-full py-2 px-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50"
-                                >
-                                    {loading ? 'Procesando...' : 'Registrar Pago'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Tipo de Pago
+                            </label>
+                            <select
+                                value={paymentType}
+                                onChange={(e) => setPaymentType(e.target.value)}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            >
+                                <option value="CONVENTION">Convención</option>
+                                <option value="TRANSPORT">Transporte</option>
+                                <option value="ACCOMMODATION">Hospedaje</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Notas (Opcional)
+                            </label>
+                            <textarea
+                                value={paymentNotes}
+                                onChange={(e) => setPaymentNotes(e.target.value)}
+                                rows="3"
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            ></textarea>
+                        </div>
+                    </Modal.Content>
+                    <Modal.Footer>
+                        <div className="flex justify-end">
+                            <Button type="submit" variant="success" loading={loading}>
+                                Registrar Pago
+                            </Button>
+                        </div>
+                    </Modal.Footer>
+                </form>
+            </Modal>
 
             {/* Edit Registration Modal */}
-            {showEditRegModal && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Editar Registro</h3>
-                            <button onClick={() => setShowEditRegModal(false)} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                                <XCircle size={24} />
-                            </button>
+            <Modal
+                isOpen={showEditRegModal}
+                onClose={() => setShowEditRegModal(false)}
+                title="Editar Registro"
+                size="md"
+            >
+                <form onSubmit={handleUpdateRegistration} className="flex flex-col min-h-0">
+                    <Modal.Content className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Nombre
+                            </label>
+                            <input
+                                type="text"
+                                value={editRegData.fullName}
+                                onChange={(e) => setEditRegData({ ...editRegData, fullName: e.target.value })}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                required
+                            />
                         </div>
-                        <form onSubmit={handleUpdateRegistration} className="p-6 space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Tipo de Entrada
+                            </label>
+                            <select
+                                value={editRegData.ticketType}
+                                onChange={(e) => setEditRegData({ ...editRegData, ticketType: e.target.value })}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            >
+                                <option value="VIP_PLATEA">VIP Platea</option>
+                                <option value="GENERAL">General</option>
+                                <option value="MEZZANINE">Mezzanine</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Porcentaje de Descuento (%)
+                            </label>
+                            <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={editRegData.discountPercentage}
+                                onChange={(e) => setEditRegData({ ...editRegData, discountPercentage: e.target.value })}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            />
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <input
+                                type="checkbox"
+                                id="editNeedsTransport"
+                                checked={editRegData.needsTransport}
+                                onChange={(e) => setEditRegData({ ...editRegData, needsTransport: e.target.checked })}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <label htmlFor="editNeedsTransport" className="text-sm text-gray-700 dark:text-gray-300">
+                                Necesita Transporte
+                            </label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <input
+                                type="checkbox"
+                                id="editNeedsAccommodation"
+                                checked={editRegData.needsAccommodation}
+                                onChange={(e) => setEditRegData({ ...editRegData, needsAccommodation: e.target.checked })}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                            />
+                            <label htmlFor="editNeedsAccommodation" className="text-sm text-gray-700 dark:text-gray-300">
+                                Necesita Hospedaje
+                            </label>
+                        </div>
+                    </Modal.Content>
+                    <Modal.Footer>
+                        <div className="flex justify-end">
+                            <Button type="submit" variant="warning" loading={loading}>
+                                Guardar Cambios
+                            </Button>
+                        </div>
+                    </Modal.Footer>
+                </form>
+            </Modal>
+
+            {/* Approve Pending Registration Modal */}
+            <Modal
+                isOpen={showApproveModal && !!pendingRegToApprove}
+                onClose={() => setShowApproveModal(false)}
+                title="Aprobar Solicitud"
+                size="lg"
+            >
+                <Modal.Content className="space-y-4">
+                    {/* Registration Info */}
+                    <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-2">
+                        <div className="flex justify-between text-sm">
+                            <span className="text-gray-500 dark:text-gray-400">Nombre:</span>
+                            <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove?.fullName}</span>
+                        </div>
+                        {pendingRegToApprove?.phone && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-500 dark:text-gray-400">Contacto:</span>
+                                <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove.phone}</span>
+                            </div>
+                        )}
+                        <div className="flex justify-between text-sm">
+                            <span className="text-gray-500 dark:text-gray-400">Transporte:</span>
+                            <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove?.needsTransport ? 'Sí' : 'No'}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-gray-500 dark:text-gray-400">Hospedaje:</span>
+                            <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove?.needsAccommodation ? 'Sí' : 'No'}</span>
+                        </div>
+                    </div>
+
+                    {/* Mode Selector */}
+                    <div className="flex bg-gray-100 dark:bg-gray-700 p-1 rounded-lg">
+                        <button
+                            type="button"
+                            onClick={() => { setApproveMode('link'); setApproveLeaderId(null); }}
+                            className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all ${approveMode === 'link'
+                                ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
+                                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                            }`}
+                        >
+                            Vincular existente
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setApproveMode('create'); setApproveUser(null); }}
+                            className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all ${approveMode === 'create'
+                                ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
+                                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                            }`}
+                        >
+                            Crear nuevo usuario
+                        </button>
+                    </div>
+
+                    {approveMode === 'link' ? (
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Buscar usuario existente
+                            </label>
+                            <AsyncSearchSelect
+                                fetchItems={(term) => {
+                                    const params = { search: term };
+                                    if (convention.type === 'HOMBRES') params.sex = 'HOMBRE';
+                                    if (convention.type === 'MUJERES') params.sex = 'MUJER';
+                                    return api.get('/users/search', { params })
+                                        .then(res => res.data);
+                                }}
+                                selectedValue={approveUser}
+                                onSelect={(user) => setApproveUser(user || null)}
+                                placeholder="Buscar por nombre..."
+                                labelKey="fullName"
+                            />
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Nombre
+                                    Nombre completo
                                 </label>
                                 <input
                                     type="text"
-                                    value={editRegData.fullName}
-                                    onChange={(e) => setEditRegData({ ...editRegData, fullName: e.target.value })}
+                                    value={pendingRegToApprove?.fullName || ''}
+                                    disabled
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white opacity-70 cursor-not-allowed"
+                                />
+                                <p className="text-xs text-gray-400 mt-1">Se creará con el nombre registrado en la solicitud.</p>
+                            </div>
+                            {pendingRegToApprove?.phone && (
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Teléfono
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={pendingRegToApprove.phone}
+                                        disabled
+                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white opacity-70 cursor-not-allowed"
+                                    />
+                                </div>
+                            )}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Asignar líder (opcional)
+                                </label>
+                                <AsyncSearchSelect
+                                    fetchItems={(term) => api.get('/users/search', { params: { search: term, role: 'LIDER_DOCE' } }).then(res => res.data)}
+                                    selectedValue={approveLeaderId}
+                                    onSelect={(user) => setApproveLeaderId(user?.id || null)}
+                                    placeholder="Buscar líder..."
+                                    labelKey="fullName"
+                                />
+                            </div>
+                        </div>
+                    )}
+                </Modal.Content>
+                <Modal.Footer>
+                    <div className="flex justify-end">
+                        <Button
+                            onClick={handleConfirmApprove}
+                            variant="success"
+                            loading={loading}
+                            disabled={approveMode === 'link' && !approveUser}
+                        >
+                            Confirmar Aprobación
+                        </Button>
+                    </div>
+                </Modal.Footer>
+            </Modal>
+
+            {/* History Modal */}
+            <Modal
+                isOpen={showHistoryModal && !!selectedHistoryRegistration}
+                onClose={() => setShowHistoryModal(false)}
+                title={`Historial de Pagos - ${selectedHistoryRegistration?.fullName || selectedHistoryRegistration?.user?.fullName || ''}`}
+                size="lg"
+            >
+                <Modal.Content>
+                    {selectedHistoryRegistration?.payments?.length > 0 ? (
+                        <div className="space-y-4">
+                            {selectedHistoryRegistration.payments.map((payment) => (
+                                <div key={payment.id} className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <div>
+                                            <span className="font-bold text-green-600 dark:text-green-400">
+                                                {formatCurrency(payment.amount)}
+                                            </span>
+                                            <span className="ml-2 text-xs px-2 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded">
+                                                {payment.paymentType === 'CONVENTION' ? 'Convención' :
+                                                    payment.paymentType === 'TRANSPORT' ? 'Transporte' : 'Hospedaje'}
+                                            </span>
+                                        </div>
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                                            {new Date(payment.date).toLocaleDateString()}
+                                        </span>
+                                    </div>
+                                    {payment.notes && (
+                                        <p className="text-sm text-gray-600 dark:text-gray-300 italic">
+                                            "{payment.notes}"
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center text-gray-500 py-8">
+                            No hay abonos registrados.
+                        </div>
+                    )}
+                </Modal.Content>
+                <Modal.Footer>
+                    <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Total Abonado:</span>
+                        <span className="font-bold text-green-600 dark:text-green-400">{formatCurrency(selectedHistoryRegistration?.totalPaid)}</span>
+                    </div>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Edit Convention Modal */}
+            <Modal
+                isOpen={showEditModal}
+                onClose={() => setShowEditModal(false)}
+                title="Editar Convención"
+                size="lg"
+            >
+                <form onSubmit={handleUpdateConvention} className="flex flex-col min-h-0">
+                    <Modal.Content className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo</label>
+                                <select
+                                    value={editData.type}
+                                    onChange={(e) => setEditData({ ...editData, type: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="FAMILIAS">FAMILIAS</option>
+                                    <option value="MUJERES">MUJERES</option>
+                                    <option value="JOVENES">JOVENES</option>
+                                    <option value="HOMBRES">HOMBRES</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Año</label>
+                                <input
+                                    type="number"
+                                    value={editData.year}
+                                    onChange={(e) => setEditData({ ...editData, year: parseInt(e.target.value) })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lema / Tema</label>
+                            <input
+                                type="text"
+                                value={editData.theme}
+                                onChange={(e) => setEditData({ ...editData, theme: e.target.value })}
+                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo VIP Platea ($)</label>
+                                <input
+                                    type="number"
+                                    value={editData.vipPlateaCost}
+                                    onChange={(e) => setEditData({ ...editData, vipPlateaCost: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo General ($)</label>
+                                <input
+                                    type="number"
+                                    value={editData.generalCost}
+                                    onChange={(e) => setEditData({ ...editData, generalCost: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo Mezzanine ($)</label>
+                                <input
+                                    type="number"
+                                    value={editData.mezzanineCost}
+                                    onChange={(e) => setEditData({ ...editData, mezzanineCost: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Coordinador de la Convención</label>
+                            <AsyncSearchSelect
+                                fetchItems={(term) => {
+                                    const params = { search: term, role: 'LIDER_DOCE' };
+                                    return api.get('/users/search', { params })
+                                        .then(res => res.data);
+                                }}
+                                selectedValue={editData.coordinatorId}
+                                onSelect={(user) => setEditData({ ...editData, coordinatorId: user?.id || null })}
+                                placeholder="Seleccionar coordinador..."
+                                labelKey="fullName"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo Transporte ($)</label>
+                                <input
+                                    type="number"
+                                    value={editData.transportCost}
+                                    onChange={(e) => setEditData({ ...editData, transportCost: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo Hospedaje ($)</label>
+                                <input
+                                    type="number"
+                                    value={editData.accommodationCost}
+                                    onChange={(e) => setEditData({ ...editData, accommodationCost: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Inicio</label>
+                                <input
+                                    type="date"
+                                    value={editData.startDate}
+                                    onChange={(e) => setEditData({ ...editData, startDate: e.target.value })}
                                     className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     required
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Tipo de Entrada
-                                </label>
-                                <select
-                                    value={editRegData.ticketType}
-                                    onChange={(e) => setEditRegData({ ...editRegData, ticketType: e.target.value })}
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Fin</label>
+                                <input
+                                    type="date"
+                                    value={editData.endDate}
+                                    onChange={(e) => setEditData({ ...editData, endDate: e.target.value })}
                                     className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="VIP_PLATEA">VIP Platea</option>
-                                    <option value="GENERAL">General</option>
-                                    <option value="MEZZANINE">Mezzanine</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                    Porcentaje de Descuento (%)
-                                </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    value={editRegData.discountPercentage}
-                                    onChange={(e) => setEditRegData({ ...editRegData, discountPercentage: e.target.value })}
-                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                    required
                                 />
                             </div>
-                            <div className="flex items-center space-x-2 pt-2">
-                                <input
-                                    type="checkbox"
-                                    id="editNeedsTransport"
-                                    checked={editRegData.needsTransport}
-                                    onChange={(e) => setEditRegData({ ...editRegData, needsTransport: e.target.checked })}
-                                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                                />
-                                <label htmlFor="editNeedsTransport" className="text-sm text-gray-700 dark:text-gray-300">
-                                    Necesita Transporte
-                                </label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <input
-                                    type="checkbox"
-                                    id="editNeedsAccommodation"
-                                    checked={editRegData.needsAccommodation}
-                                    onChange={(e) => setEditRegData({ ...editRegData, needsAccommodation: e.target.checked })}
-                                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                                />
-                                <label htmlFor="editNeedsAccommodation" className="text-sm text-gray-700 dark:text-gray-300">
-                                    Necesita Hospedaje
-                                </label>
-                            </div>
-                            <div className="pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="w-full py-2 px-4 bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-700 hover:to-amber-700 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50"
-                                >
-                                    {loading ? 'Guardando...' : 'Guardar Cambios'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* Approve Pending Registration Modal */}
-            {showApproveModal && pendingRegToApprove && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Aprobar Solicitud</h3>
-                            <button onClick={() => setShowApproveModal(false)} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                                <XCircle size={24} />
-                            </button>
                         </div>
-
-                        {/* Registration Info */}
-                        <div className="mx-6 mt-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-2">
-                            <div className="flex justify-between text-sm">
-                                <span className="text-gray-500 dark:text-gray-400">Nombre:</span>
-                                <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove.fullName}</span>
-                            </div>
-                            {pendingRegToApprove.phone && (
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-gray-500 dark:text-gray-400">Contacto:</span>
-                                    <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove.phone}</span>
-                                </div>
-                            )}
-                            <div className="flex justify-between text-sm">
-                                <span className="text-gray-500 dark:text-gray-400">Transporte:</span>
-                                <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove.needsTransport ? 'Sí' : 'No'}</span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                                <span className="text-gray-500 dark:text-gray-400">Hospedaje:</span>
-                                <span className="font-medium text-gray-900 dark:text-white">{pendingRegToApprove.needsAccommodation ? 'Sí' : 'No'}</span>
-                            </div>
+                    </Modal.Content>
+                    <Modal.Footer>
+                        <div className="flex gap-3">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setShowEditModal(false)}
+                                className="flex-1"
+                            >
+                                Cancelar
+                            </Button>
+                            <Button type="submit" variant="warning" loading={loading} className="flex-1">
+                                Actualizar Convención
+                            </Button>
                         </div>
-
-                        {/* Mode Selector */}
-                        <div className="mx-6 mt-4">
-                            <div className="flex bg-gray-100 dark:bg-gray-700 p-1 rounded-lg">
-                                                <button
-                                                    onClick={() => { setApproveMode('link'); setApproveLeaderId(null); }}
-                                                    className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all ${approveMode === 'link'
-                                                        ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
-                                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-                                                    }`}
-                                                >
-                                                    Vincular existente
-                                                </button>
-                                                <button
-                                                    onClick={() => { setApproveMode('create'); setApproveUser(null); }}
-                                                    className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all ${approveMode === 'create'
-                                                        ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-sm'
-                                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-                                                    }`}
-                                                >
-                                                    Crear nuevo usuario
-                                                </button>
-                            </div>
-                        </div>
-
-                        <div className="p-6 space-y-4">
-                            {approveMode === 'link' ? (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Buscar usuario existente
-                                    </label>
-                                    <AsyncSearchSelect
-                                        fetchItems={(term) => {
-                                            const params = { search: term };
-                                            if (convention.type === 'HOMBRES') params.sex = 'HOMBRE';
-                                            if (convention.type === 'MUJERES') params.sex = 'MUJER';
-                                            return api.get('/users/search', { params })
-                                                .then(res => res.data);
-                                        }}
-                                        selectedValue={approveUser}
-                                        onSelect={(user) => setApproveUser(user || null)}
-                                        placeholder="Buscar por nombre..."
-                                        labelKey="fullName"
-                                    />
-                                </div>
-                            ) : (
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                            Nombre completo
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={pendingRegToApprove.fullName || ''}
-                                            disabled
-                                            className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white opacity-70 cursor-not-allowed"
-                                        />
-                                        <p className="text-xs text-gray-400 mt-1">Se creará con el nombre registrado en la solicitud.</p>
-                                    </div>
-                                    {pendingRegToApprove.phone && (
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                Teléfono
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={pendingRegToApprove.phone}
-                                                disabled
-                                                className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white opacity-70 cursor-not-allowed"
-                                            />
-                                        </div>
-                                    )}
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                            Asignar líder (opcional)
-                                        </label>
-                                        <AsyncSearchSelect
-                                            fetchItems={(term) => api.get('/users/search', { params: { search: term, role: 'LIDER_DOCE' } }).then(res => res.data)}
-                                            selectedValue={approveLeaderId}
-                                            onSelect={(user) => setApproveLeaderId(user?.id || null)}
-                                            placeholder="Buscar líder..."
-                                            labelKey="fullName"
-                                        />
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="pt-2">
-                                <button
-                                    onClick={handleConfirmApprove}
-                                    disabled={loading || (approveMode === 'link' && !approveUser)}
-                                    className="w-full py-2 px-4 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white rounded-lg font-medium transition-all shadow-lg hover:shadow-xl disabled:opacity-50"
-                                >
-                                    {loading ? 'Aprobando...' : 'Confirmar Aprobación'}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* History Modal */}
-            {showHistoryModal && selectedHistoryRegistration && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                                Historial de Pagos - {selectedHistoryRegistration.fullName || selectedHistoryRegistration.user?.fullName}
-                            </h3>
-                            <button onClick={() => setShowHistoryModal(false)} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                                <XCircle size={24} />
-                            </button>
-                        </div>
-                        <div className="p-6">
-                            {selectedHistoryRegistration.payments && selectedHistoryRegistration.payments.length > 0 ? (
-                                <div className="space-y-4">
-                                    {selectedHistoryRegistration.payments.map((payment) => (
-                                        <div key={payment.id} className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
-                                            <div className="flex justify-between items-center mb-2">
-                                                <div>
-                                                    <span className="font-bold text-green-600 dark:text-green-400">
-                                                        {formatCurrency(payment.amount)}
-                                                    </span>
-                                                    <span className="ml-2 text-xs px-2 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded">
-                                                        {payment.paymentType === 'CONVENTION' ? 'Convención' :
-                                                            payment.paymentType === 'TRANSPORT' ? 'Transporte' : 'Hospedaje'}
-                                                    </span>
-                                                </div>
-                                                <span className="text-xs text-gray-500 dark:text-gray-400">
-                                                    {new Date(payment.date).toLocaleDateString()}
-                                                </span>
-                                            </div>
-                                            {payment.notes && (
-                                                <p className="text-sm text-gray-600 dark:text-gray-300 italic">
-                                                    "{payment.notes}"
-                                                </p>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center text-gray-500 py-8">
-                                    No hay abonos registrados.
-                                </div>
-                            )}
-                        </div>
-                        <div className="p-6 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
-                            <div className="flex justify-between items-center text-sm">
-                                <span className="text-gray-600 dark:text-gray-400">Total Abonado:</span>
-                                <span className="font-bold text-green-600 dark:text-green-400">{formatCurrency(selectedHistoryRegistration.totalPaid)}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Edit Convention Modal */}
-            {showEditModal && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Editar Convención</h3>
-                            <button onClick={() => setShowEditModal(false)} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                                <XCircle size={24} />
-                            </button>
-                        </div>
-                        <form onSubmit={handleUpdateConvention} className="p-6 space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo</label>
-                                    <select
-                                        value={editData.type}
-                                        onChange={(e) => setEditData({ ...editData, type: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    >
-                                        <option value="FAMILIAS">FAMILIAS</option>
-                                        <option value="MUJERES">MUJERES</option>
-                                        <option value="JOVENES">JOVENES</option>
-                                        <option value="HOMBRES">HOMBRES</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Año</label>
-                                    <input
-                                        type="number"
-                                        value={editData.year}
-                                        onChange={(e) => setEditData({ ...editData, year: parseInt(e.target.value) })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lema / Tema</label>
-                                <input
-                                    type="text"
-                                    value={editData.theme}
-                                    onChange={(e) => setEditData({ ...editData, theme: e.target.value })}
-                                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo VIP Platea ($)</label>
-                                    <input
-                                        type="number"
-                                        value={editData.vipPlateaCost}
-                                        onChange={(e) => setEditData({ ...editData, vipPlateaCost: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo General ($)</label>
-                                    <input
-                                        type="number"
-                                        value={editData.generalCost}
-                                        onChange={(e) => setEditData({ ...editData, generalCost: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo Mezzanine ($)</label>
-                                    <input
-                                        type="number"
-                                        value={editData.mezzanineCost}
-                                        onChange={(e) => setEditData({ ...editData, mezzanineCost: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Coordinador de la Convención</label>
-                                <AsyncSearchSelect
-                                    fetchItems={(term) => {
-                                        const params = { search: term, role: 'LIDER_DOCE' };
-                                        return api.get('/users/search', { params })
-                                            .then(res => res.data);
-                                    }}
-                                    selectedValue={editData.coordinatorId}
-                                    onSelect={(user) => setEditData({ ...editData, coordinatorId: user?.id || null })}
-                                    placeholder="Seleccionar coordinador..."
-                                    labelKey="fullName"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo Transporte ($)</label>
-                                    <input
-                                        type="number"
-                                        value={editData.transportCost}
-                                        onChange={(e) => setEditData({ ...editData, transportCost: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo Hospedaje ($)</label>
-                                    <input
-                                        type="number"
-                                        value={editData.accommodationCost}
-                                        onChange={(e) => setEditData({ ...editData, accommodationCost: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Inicio</label>
-                                    <input
-                                        type="date"
-                                        value={editData.startDate}
-                                        onChange={(e) => setEditData({ ...editData, startDate: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Fin</label>
-                                    <input
-                                        type="date"
-                                        value={editData.endDate}
-                                        onChange={(e) => setEditData({ ...editData, endDate: e.target.value })}
-                                        className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="pt-4 flex space-x-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowEditModal(false)}
-                                    className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                                >
-                                    Cancelar
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="flex-1 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                                >
-                                    {loading ? 'Actualizando...' : 'Actualizar Convención'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+                    </Modal.Footer>
+                </form>
+            </Modal>
 
             {/* Reject Pending Registration Confirmation Modal */}
             <ConfirmationModal

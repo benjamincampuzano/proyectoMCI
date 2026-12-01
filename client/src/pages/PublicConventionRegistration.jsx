@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../utils/api';
 import { useTheme } from '../context/ThemeContext';
 import AsyncSearchSelect from '../components/ui/AsyncSearchSelect';
+import { formatStoredDate } from '../utils/dateUtils';
 
 const INITIAL_FORM = {
     fullName: '',
@@ -247,7 +248,7 @@ const PublicConventionRegistration = () => {
                                             <div className="mt-4 flex flex-col gap-2 text-sm text-[var(--ln-text-secondary)]">
                                                 <span className="inline-flex items-center gap-2">
                                                     <Calendar size={16} />
-                                                    {new Date(convention.startDate).toLocaleDateString()} - {new Date(convention.endDate).toLocaleDateString()}
+                                                    {formatStoredDate(convention.startDate)} - {formatStoredDate(convention.endDate)}
                                                 </span>
                                                 <span>
                                                     Registrados aprobados: {convention.registeredCount || 0}

@@ -11,6 +11,7 @@ import ConfirmationModal from '../components/ConfirmationModal';
 import CoordinatorDisplay from '../components/CoordinatorDisplay';
 import FloatingRefreshButton from '../components/FloatingRefreshButton';
 import { ROLES } from '../constants/roles';
+import { toDateInputValue } from '../utils/dateUtils';
 
 const Convenciones = () => {
     const { hasAnyRole, isCoordinator, isSubCoordinator, isTreasurer } = useAuth();
@@ -217,8 +218,8 @@ const Convenciones = () => {
             mezzanineCost: convention.mezzanineCost || '',
             transportCost: convention.transportCost || '',
             accommodationCost: convention.accommodationCost || '',
-            startDate: convention.startDate ? new Date(convention.startDate + 'T00:00:00').toISOString().split('T')[0] : '',
-            endDate: convention.endDate ? new Date(convention.endDate + 'T00:00:00').toISOString().split('T')[0] : '',
+            startDate: toDateInputValue(convention.startDate),
+            endDate: toDateInputValue(convention.endDate),
             coordinatorId: convention.coordinatorId || null,
             coordinator: convention.coordinator || null
         });

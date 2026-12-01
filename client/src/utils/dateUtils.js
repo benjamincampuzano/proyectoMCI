@@ -13,6 +13,29 @@ export const getLocalDateString = (date = null) => {
 
 export const getTodayString = () => getLocalDateString();
 
+/**
+ * Convierte un timestamp ISO (ej. "2026-11-30T00:00:00.000Z") o un Date al
+ * formato yyyy-mm-dd que espera <input type="date">, sin correr el día al
+ * aplicar el timezone local (Colombia UTC-5).
+ */
+export const toDateInputValue = (value) => {
+  if (!value) return '';
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).slice(0, 10);
+};
+
+/**
+ * Formatea fechas guardadas como medianoche UTC (new Date('YYYY-MM-DD')).
+ * Usar toLocaleDateString() sin timeZone en Colombia (UTC-5) muestra el día
+ * anterior; este helper muestra exactamente la fecha stored.
+ */
+export const formatStoredDate = (value) => {
+  const datePart = toDateInputValue(value);
+  if (!datePart) return '';
+  const [year, month, day] = datePart.split('-');
+  return `${day}/${month}/${year}`;
+};
+
 export const formatDateSpanish = (dateStr) => {
   if (!dateStr) return '...';
   try {

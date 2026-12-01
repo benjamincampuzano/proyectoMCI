@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { MicrosoftExcelLogoIcon, FunnelIcon, Users, TrendUpIcon, TrendDownIcon,UserCheck } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import { StatCard } from './ui';
+import { formatStoredDate } from '../utils/dateUtils';
 
 const ConvencionesReport = ({ conventions }) => {
     const { user } = useAuth();
@@ -186,7 +187,7 @@ const ConvencionesReport = ({ conventions }) => {
                                         <td className="px-6 py-4">
                                             <div className="text-sm font-medium text-gray-900 dark:text-white">{conv.name}</div>
                                             <div className="text-xs text-gray-500 dark:text-gray-400">
-                                                {new Date(conv.startDate).toLocaleDateString()} - {new Date(conv.endDate).toLocaleDateString()}
+                                                {formatStoredDate(conv.startDate)} - {formatStoredDate(conv.endDate)}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 line-clamp-1">

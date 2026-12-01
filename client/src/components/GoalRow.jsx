@@ -1,5 +1,6 @@
 import { CheckCircle, XCircle, Clock, Pen, Trash, Warning, Calendar, Target } from '@phosphor-icons/react';
 import PropTypes from 'prop-types';
+import { formatStoredDate } from '../utils/dateUtils';
 
 // Mapeos de colores estáticos para Tailwind actualizados a Linear
 const COLOR_CLASSES = {
@@ -47,7 +48,7 @@ const calculateGoalStatus = (goal, percent) => {
 
 const formatDeadlineText = (goal) => {
     if (goal.encuentro) return new Date(goal.encuentro.startDate).toLocaleDateString();
-    if (goal.convention) return new Date(goal.convention.startDate).toLocaleDateString();
+    if (goal.convention) return formatStoredDate(goal.convention.startDate);
     if (goal.month && goal.year) return `${goal.month}/${goal.year}`;
     return 'N/A';
 };
