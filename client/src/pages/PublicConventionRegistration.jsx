@@ -6,6 +6,8 @@ import api from '../utils/api';
 import { useTheme } from '../context/ThemeContext';
 import AsyncSearchSelect from '../components/ui/AsyncSearchSelect';
 import { formatStoredDate } from '../utils/dateUtils';
+import { REGISTRATION_SOCIAL_PREVIEW } from '../config/socialPreview';
+import { useSocialMeta } from '../utils/socialMeta';
 
 const INITIAL_FORM = {
     fullName: '',
@@ -26,6 +28,7 @@ const formatCost = (value) => {
 
 const PublicConventionRegistration = () => {
     const navigate = useNavigate();
+    useSocialMeta(REGISTRATION_SOCIAL_PREVIEW);
     const { theme, toggleTheme } = useTheme();
     const [conventions, setConventions] = useState([]);
     const [selectedConventionId, setSelectedConventionId] = useState('');

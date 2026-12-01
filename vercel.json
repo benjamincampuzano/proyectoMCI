@@ -18,6 +18,14 @@
   ],
   "rewrites": [
     {
+      "source": "/registro-convenciones",
+      "destination": "/registro-convenciones/index.html"
+    },
+    {
+      "source": "/registro-convenciones/",
+      "destination": "/registro-convenciones/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
