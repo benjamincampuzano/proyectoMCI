@@ -122,10 +122,13 @@ const TreeNodeCard = ({
     isExpanded,
     onToggleExpand,
     isDropTarget,
+    canDrop,
     draggedPerson,
     onDragOverTarget,
     onDragLeaveTarget,
     onDropTarget,
+    onItemDragStart,
+    onItemDragEnd,
     onDetach,
     onManualAssign,
     unassignedList,
@@ -138,6 +141,7 @@ const TreeNodeCard = ({
     const theme = ROLE_CONFIG[roleKey] || ROLE_CONFIG.DISCIPULO;
     const RoleIcon = theme.icon;
     const hasChildren = node.children && node.children.length > 0;
+    const isDraggable = node.level > 0;
 
     const renderName = (name) => {
         if (!searchQuery.trim()) return name;
@@ -156,7 +160,21 @@ const TreeNodeCard = ({
     return (
         <div
             className="relative group my-1"
+            draggable={isDraggable}
+            onDragStart={(e) => {
+                if (!isDraggable) return;
+                e.stopPropagation();
+                const personData = { id: node.rawId, fullName: node.fullName, roles: node.roles, isGuest: Boolean(node.isGuest) };
+                e.dataTransfer.setData('application/json', JSON.stringify(personData));
+                e.dataTransfer.effectAllowed = 'move';
+                onItemDragStart(personData);
+            }}
+            onDragEnd={(e) => {
+                e.stopPropagation();
+                onItemDragEnd();
+            }}
             onDragOver={(e) => {
+                if (!canDrop) return;
                 e.preventDefault();
                 e.stopPropagation();
                 e.dataTransfer.dropEffect = 'move';
@@ -170,6 +188,7 @@ const TreeNodeCard = ({
                 }
             }}
             onDrop={(e) => {
+                if (!canDrop) return;
                 e.preventDefault();
                 e.stopPropagation();
                 onDropTarget(node.rawId, e);
@@ -177,7 +196,9 @@ const TreeNodeCard = ({
         >
             <div
                 className={`relative flex items-center justify-between p-3 sm:p-3.5 rounded-2xl border transition-all duration-200 select-none ${
-                    isDropTarget
+                    isDraggable ? 'cursor-grab active:cursor-grabbing' : ''
+                } ${
+                    isDropTarget && canDrop
                         ? `bg-[var(--ln-bg-surface-elevated,#191a1b)] ${theme.borderGlow} scale-[1.015]`
                         : 'bg-[var(--ln-bg-panel,#0f1011)] border-white/[0.07] hover:border-white/[0.14] hover:bg-white/[0.02]'
                 }`}
@@ -360,10 +381,13 @@ TreeNodeCard.propTypes = {
     isExpanded: PropTypes.bool.isRequired,
     onToggleExpand: PropTypes.func.isRequired,
     isDropTarget: PropTypes.bool.isRequired,
+    canDrop: PropTypes.bool.isRequired,
     draggedPerson: PropTypes.object,
     onDragOverTarget: PropTypes.func.isRequired,
     onDragLeaveTarget: PropTypes.func.isRequired,
     onDropTarget: PropTypes.func.isRequired,
+    onItemDragStart: PropTypes.func.isRequired,
+    onItemDragEnd: PropTypes.func.isRequired,
     onDetach: PropTypes.func.isRequired,
     onManualAssign: PropTypes.func.isRequired,
     unassignedList: PropTypes.array.isRequired,
@@ -377,9 +401,12 @@ const TreeBranch = ({
     node,
     hoveredTargetId,
     draggedPerson,
+    isAncestorDragged = false,
     onDragOverTarget,
     onDragLeaveTarget,
     onDropTarget,
+    onItemDragStart,
+    onItemDragEnd,
     onDetach,
     onManualAssign,
     unassignedList,
@@ -388,7 +415,9 @@ const TreeBranch = ({
     setExpandedMap,
 }) => {
     const isExpanded = expandedMap[node.id] !== false;
-    const isDropTarget = String(hoveredTargetId) === String(node.rawId);
+    const isSelfDragged = Boolean(draggedPerson && String(draggedPerson.id) === String(node.rawId) && Boolean(draggedPerson.isGuest) === Boolean(node.isGuest));
+    const canDrop = !node.isGuest && !isSelfDragged && !isAncestorDragged;
+    const isDropTarget = canDrop && String(hoveredTargetId) === String(node.rawId);
     const hasChildren = node.children && node.children.length > 0;
 
     const toggle = () => {
@@ -402,10 +431,13 @@ const TreeBranch = ({
                 isExpanded={isExpanded}
                 onToggleExpand={toggle}
                 isDropTarget={isDropTarget}
+                canDrop={canDrop}
                 draggedPerson={draggedPerson}
                 onDragOverTarget={onDragOverTarget}
                 onDragLeaveTarget={onDragLeaveTarget}
                 onDropTarget={onDropTarget}
+                onItemDragStart={onItemDragStart}
+                onItemDragEnd={onItemDragEnd}
                 onDetach={onDetach}
                 onManualAssign={onManualAssign}
                 unassignedList={unassignedList}
@@ -427,9 +459,12 @@ const TreeBranch = ({
                                 node={child}
                                 hoveredTargetId={hoveredTargetId}
                                 draggedPerson={draggedPerson}
+                                isAncestorDragged={isAncestorDragged || isSelfDragged}
                                 onDragOverTarget={onDragOverTarget}
                                 onDragLeaveTarget={onDragLeaveTarget}
                                 onDropTarget={onDropTarget}
+                                onItemDragStart={onItemDragStart}
+                                onItemDragEnd={onItemDragEnd}
                                 onDetach={onDetach}
                                 onManualAssign={onManualAssign}
                                 unassignedList={unassignedList}
@@ -449,9 +484,12 @@ TreeBranch.propTypes = {
     node: PropTypes.object.isRequired,
     hoveredTargetId: PropTypes.any,
     draggedPerson: PropTypes.object,
+    isAncestorDragged: PropTypes.bool,
     onDragOverTarget: PropTypes.func.isRequired,
     onDragLeaveTarget: PropTypes.func.isRequired,
     onDropTarget: PropTypes.func.isRequired,
+    onItemDragStart: PropTypes.func.isRequired,
+    onItemDragEnd: PropTypes.func.isRequired,
     onDetach: PropTypes.func.isRequired,
     onManualAssign: PropTypes.func.isRequired,
     unassignedList: PropTypes.array.isRequired,
@@ -482,7 +520,7 @@ const UnassignedPanel = ({
     }, [unassigned, search]);
 
     return (
-        <div className="w-full lg:w-80 xl:w-96 flex flex-col bg-[var(--ln-bg-panel,#0f1011)] border border-white/[0.08] rounded-3xl p-4 sm:p-5 shadow-2xl h-[650px] shrink-0">
+        <div className="w-full lg:w-80 xl:w-96 lg:fixed lg:right-6 lg:top-24 lg:z-30 flex flex-col bg-[var(--ln-bg-panel,#0f1011)] border border-white/[0.08] rounded-3xl p-4 sm:p-5 shadow-2xl h-[650px] lg:h-[calc(100vh-7.5rem)] shrink-0">
             {/* Header del Panel */}
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
                 <div className="flex items-center space-x-2.5">
@@ -743,10 +781,16 @@ export default function NetworkHierarchyTree() {
         toast.loading(`Asignando a ${person.fullName}...`, { id: 'assign-action' });
 
         try {
-            await api.post('/network/assign', {
-                userId: person.id,
-                leaderId: targetNum,
-            });
+            if (person.isGuest) {
+                await api.put(`/guests/${person.id}`, {
+                    assignedToId: targetNum,
+                });
+            } else {
+                await api.post('/network/assign', {
+                    userId: person.id,
+                    leaderId: targetNum,
+                });
+            }
 
             toast.success(`${person.fullName} se integró a la red`, { id: 'assign-action' });
             await loadNetwork(selectedLeaderId);
@@ -812,7 +856,7 @@ export default function NetworkHierarchyTree() {
             }
         }
 
-        if (person) {
+        if (person && String(person.id) !== String(targetLeaderId)) {
             handleAssignToLeader(person, targetLeaderId);
         }
         setDraggedPerson(null);
@@ -997,7 +1041,7 @@ export default function NetworkHierarchyTree() {
             {/* Layout Principal: Árbol Jerárquico + Panel Lateral de Sin Líder */}
             <div className="flex flex-col lg:flex-row gap-6 items-start">
                 {/* Contenedor del Árbol */}
-                <div className="flex-1 w-full bg-[var(--ln-bg-panel,#0f1011)] border border-white/[0.08] rounded-3xl p-4 sm:p-6 min-h-[650px] overflow-x-auto">
+                <div className={`flex-1 w-full bg-[var(--ln-bg-panel,#0f1011)] border border-white/[0.08] rounded-3xl p-4 sm:p-6 min-h-[650px] overflow-x-auto ${hasAnyRole(['ADMIN', 'PASTOR', 'LIDER_DOCE', 'LIDER_CELULA']) ? 'lg:mr-[21.5rem] xl:mr-[25.5rem]' : ''}`}>
                     {loading ? (
                         <div className="flex flex-col items-center justify-center min-h-[350px]">
                             <ArrowsClockwise size={26} className="text-[#7170ff] animate-spin mb-3" />
@@ -1013,6 +1057,11 @@ export default function NetworkHierarchyTree() {
                             onDragOverTarget={(targetId) => setHoveredTargetId(targetId)}
                             onDragLeaveTarget={() => setHoveredTargetId(null)}
                             onDropTarget={handleDropTarget}
+                            onItemDragStart={(person) => setDraggedPerson(person)}
+                            onItemDragEnd={() => {
+                                setDraggedPerson(null);
+                                setHoveredTargetId(null);
+                            }}
                             onDetach={handleDetachFromLeader}
                             onManualAssign={handleAssignToLeader}
                             unassignedList={unassigned}

@@ -79,20 +79,13 @@ async function assignHierarchy({ parentId, childId, role }) {
     }
 
     // 2. Multi-leader checks
-    // Allow up to 2 leaders per role as per new requirement
-    const count = await countLeadersForRole(childId, role);
-    
     // Check if this specific link already exists
     const alreadyLinked = await prisma.userHierarchy.findFirst({
         where: { parentId, childId, role }
     });
     if (alreadyLinked) return alreadyLinked; // Already assigned
 
-    if (count >= 2) {
-        // If already has 2, we might want to throw or handle replacement.
-        // For now, let's throw to be safe, or we can implement a specific "replace" if needed.
-        throw new Error(`El usuario ya tiene el máximo de 2 líderes para el rol ${role}`);
-    }
+    const count = await countLeadersForRole(childId, role);
 
     // 3. Role Coherence (Requires fetching user roles, which is expensive if not passed)
     // We assume caller might validate roles or we fetch them here.
@@ -114,12 +107,19 @@ async function assignHierarchy({ parentId, childId, role }) {
         throw new Error("Relación jerárquica inválida por roles");
     }
 
-    return prisma.userHierarchy.create({
-        data: {
-            parentId,
-            childId,
-            role
+    return prisma.$transaction(async (tx) => {
+        if (count >= 2) {
+            await tx.userHierarchy.deleteMany({
+                where: { childId, role }
+            });
         }
+        return tx.userHierarchy.create({
+            data: {
+                parentId,
+                childId,
+                role
+            }
+        });
     });
 }
 

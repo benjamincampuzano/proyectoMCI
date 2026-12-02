@@ -25,7 +25,7 @@ const UserFormFields = ({
     fetchRelatedUsers
 }) => {
     const autoFilledRole = useRef(null);
-    const [autoLiderDoceSpouse, setAutoLiderDoceSpouse] = useState(null);
+    const [autoSpouses, setAutoSpouses] = useState({ pastor: null, liderDoce: null, liderCelula: null });
 
     const filterLeaderSuggestions = (users) => {
         if (!currentUser) return users;
@@ -34,9 +34,43 @@ const UserFormFields = ({
         return (users || []).filter(u => !excludedIds.has(u.id) && !excludedIds.has(parseInt(u.id)));
     };
 
-    // El segundo Líder 12 se habilita solo cuando el primero tiene pareja registrada.
-    const selectedLiderDoceSpouseId = (formData.liderDoceSpouseIds || [])[0];
-    const canSelectLiderDoceSpouse = Boolean((formData.liderDoceIds || [])[0] && selectedLiderDoceSpouseId);
+    // El segundo líder se habilita solo cuando el primero tiene pareja registrada.
+    const canSelectPastorSpouse = Boolean((formData.pastorIds || [])[0] && (formData.pastorSpouseIds || [])[0]);
+    const canSelectLiderDoceSpouse = Boolean((formData.liderDoceIds || [])[0] && (formData.liderDoceSpouseIds || [])[0]);
+    const canSelectLiderCelulaSpouse = Boolean((formData.liderCelulaIds || [])[0] && (formData.liderCelulaSpouseIds || [])[0]);
+
+    const handleLeaderSelect = (autoKey, idsKey, spouseIdsKey, fallbackLabel, index, user) => {
+        const newIds = [...(formData[idsKey] || [])];
+        const newSpouseIds = [...(formData[spouseIdsKey] || [])];
+        const leaderId = user?.id?.toString() || '';
+        const spouseId = user?.spouseId?.toString() || '';
+
+        if (index === 0) {
+            newIds[0] = leaderId;
+            newSpouseIds[0] = spouseId;
+            if (spouseId) {
+                newIds[1] = spouseId;
+                newSpouseIds[1] = leaderId;
+                setAutoSpouses(prev => ({
+                    ...prev,
+                    [autoKey]: {
+                        id: spouseId,
+                        fullName: user?.spouse?.profile?.fullName || user?.spouse?.fullName || fallbackLabel
+                    }
+                }));
+            } else {
+                newIds[1] = '';
+                newSpouseIds[1] = '';
+                setAutoSpouses(prev => ({ ...prev, [autoKey]: null }));
+            }
+        } else {
+            newIds[1] = leaderId;
+            newSpouseIds[1] = newIds[0] || '';
+            setAutoSpouses(prev => ({ ...prev, [autoKey]: null }));
+        }
+
+        setFormData({ ...formData, [idsKey]: newIds, [spouseIdsKey]: newSpouseIds });
+    };
     // Fetch related users when editing to avoid "Cargando..." issue
     useEffect(() => {
         if (mode === 'edit' && fetchRelatedUsers) {
@@ -435,17 +469,13 @@ const UserFormFields = ({
                                                 selectedValue={
                                                     pastores.find(p => p.id === parseInt((formData.pastorIds || [])[index])) ||
                                                     relatedUsersCache[(formData.pastorIds || [])[index]] ||
+                                                    (index === 1 ? autoSpouses.pastor : null) ||
                                                     ((formData.pastorIds || [])[index] ? { id: formData.pastorIds[index], fullName: 'Cargando...' } : null)
                                                 }
-                                                onSelect={(user) => {
-                                                    const newPastorIds = [...(formData.pastorIds || [])];
-                                                    newPastorIds[index] = user?.id || '';
-                                                    let newPastorSpouseIds = [...(formData.pastorSpouseIds || [])];
-                                                    newPastorSpouseIds[index] = user?.spouseId?.toString() || '';
-                                                    setFormData({ ...formData, pastorIds: newPastorIds, pastorSpouseIds: newPastorSpouseIds });
-                                                }}
-                                                placeholder="Buscar pastor tutor..."
+                                                onSelect={(user) => handleLeaderSelect('pastor', 'pastorIds', 'pastorSpouseIds', 'Pareja del Pastor', index, user)}
+                                                placeholder={index === 1 && !canSelectPastorSpouse ? 'Sin pareja registrada' : 'Buscar pastor tutor...'}
                                                 labelKey="fullName"
+                                                disabled={index === 1 && !canSelectPastorSpouse}
                                             />
                                         )}
                                     </div>
@@ -464,39 +494,10 @@ const UserFormFields = ({
                                                 selectedValue={
                                                     lideresDoce.find(l => l.id === parseInt((formData.liderDoceIds || [])[index])) ||
                                                     relatedUsersCache[(formData.liderDoceIds || [])[index]] ||
-                                                    (index === 1 ? autoLiderDoceSpouse : null) ||
+                                                    (index === 1 ? autoSpouses.liderDoce : null) ||
                                                     ((formData.liderDoceIds || [])[index] ? { id: formData.liderDoceIds[index], fullName: 'Cargando...' } : null)
                                                 }
-                                                onSelect={(user) => {
-                                                    const newLiderDoceIds = [...(formData.liderDoceIds || [])];
-                                                    const newLiderDoceSpouseIds = [...(formData.liderDoceSpouseIds || [])];
-                                                    const leaderId = user?.id?.toString() || '';
-                                                    const spouseId = user?.spouseId?.toString() || '';
-
-                                                    if (index === 0) {
-                                                        newLiderDoceIds[0] = leaderId;
-                                                        newLiderDoceSpouseIds[0] = spouseId;
-                                                        // La pareja del líder pasa automáticamente al segundo espacio.
-                                                        if (spouseId) {
-                                                            newLiderDoceIds[1] = spouseId;
-                                                            newLiderDoceSpouseIds[1] = leaderId;
-                                                            setAutoLiderDoceSpouse({
-                                                                id: spouseId,
-                                                                fullName: user?.spouse?.profile?.fullName || user?.spouse?.fullName || 'Pareja del Líder 12'
-                                                            });
-                                                        } else {
-                                                            newLiderDoceIds[1] = '';
-                                                            newLiderDoceSpouseIds[1] = '';
-                                                            setAutoLiderDoceSpouse(null);
-                                                        }
-                                                    } else {
-                                                        newLiderDoceIds[1] = leaderId;
-                                                        newLiderDoceSpouseIds[1] = newLiderDoceIds[0] || '';
-                                                        setAutoLiderDoceSpouse(null);
-                                                    }
-
-                                                    setFormData({ ...formData, liderDoceIds: newLiderDoceIds, liderDoceSpouseIds: newLiderDoceSpouseIds });
-                                                }}
+                                                onSelect={(user) => handleLeaderSelect('liderDoce', 'liderDoceIds', 'liderDoceSpouseIds', 'Pareja del Líder 12', index, user)}
                                                 placeholder={index === 1 && !canSelectLiderDoceSpouse ? 'Sin pareja registrada' : 'Buscar líder de 12...'}
                                                 labelKey="fullName"
                                                 disabled={index === 1 && !canSelectLiderDoceSpouse}
@@ -523,17 +524,13 @@ const UserFormFields = ({
                                                 selectedValue={
                                                     lideresCelula.find(lc => lc.id === parseInt((formData.liderCelulaIds || [])[index])) ||
                                                     relatedUsersCache[(formData.liderCelulaIds || [])[index]] ||
+                                                    (index === 1 ? autoSpouses.liderCelula : null) ||
                                                     ((formData.liderCelulaIds || [])[index] ? { id: formData.liderCelulaIds[index], fullName: 'Cargando...' } : null)
                                                 }
-                                                onSelect={(user) => {
-                                                    const newLiderCelulaIds = [...(formData.liderCelulaIds || [])];
-                                                    newLiderCelulaIds[index] = user?.id || '';
-                                                    let newLiderCelulaSpouseIds = [...(formData.liderCelulaSpouseIds || [])];
-                                                    newLiderCelulaSpouseIds[index] = user?.spouseId?.toString() || '';
-                                                    setFormData({ ...formData, liderCelulaIds: newLiderCelulaIds, liderCelulaSpouseIds: newLiderCelulaSpouseIds });
-                                                }}
-                                                placeholder="Buscar líder de célula..."
+                                                onSelect={(user) => handleLeaderSelect('liderCelula', 'liderCelulaIds', 'liderCelulaSpouseIds', 'Pareja del Líder de Célula', index, user)}
+                                                placeholder={index === 1 && !canSelectLiderCelulaSpouse ? 'Sin pareja registrada' : 'Buscar líder de célula...'}
                                                 labelKey="fullName"
+                                                disabled={index === 1 && !canSelectLiderCelulaSpouse}
                                             />
                                         )}
                                     </div>

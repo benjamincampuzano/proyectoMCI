@@ -1925,7 +1925,12 @@ const searchUsers = async (req, res) => {
             include: {
                 roles: { include: { role: true } },
                 profile: true,
-                parents: { include: { parent: { include: { profile: true } } } }
+                parents: { include: { parent: { include: { profile: true } } } },
+                spouse: {
+                    include: {
+                        profile: true
+                    }
+                }
             },
             skip: (parseInt(page) - 1) * parseInt(limit),
             take: parseInt(limit)
