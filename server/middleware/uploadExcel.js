@@ -1,6 +1,6 @@
 const multer = require('multer');
 const path = require('path');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { ipKeyGenerator } = require('express-rate-limit');
 
 const ALLOWED_MIMES = [

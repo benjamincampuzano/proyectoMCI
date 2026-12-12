@@ -7,7 +7,7 @@ const path = require("path");
 const fs = require("fs");
 const { randomInt } = require('crypto');
 const cron = require('node-cron');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { csrfProtection, verifyOrigin } = require('./middleware/csrf');
 const { getAllowedOrigins, isAllowedOrigin } = require('./utils/origins');
 

@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { register, login, getPublicLeaders, checkInitStatus, registerSetup, changePassword, forcePasswordChange, refreshToken, logout, getSessions, logoutAll, getMe } = require('../controllers/authController');
 const { searchPublicUsers } = require('../controllers/userController');
 const { createPublicGuest } = require('../controllers/guestController');
