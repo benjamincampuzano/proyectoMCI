@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 
 // Configuración de Vitest para el cliente (frontend).
-// Usa jsdom + React Testing Library. Los tests viven en /tests/client.
+// Usa jsdom + React Testing Library. Los tests viven en /testing/unit/client.
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -29,9 +29,9 @@ export default defineConfig({
     name: 'client',
     environment: 'jsdom',
     globals: true,
-    setupFiles: [path.join(repoRoot, 'tests/client/setup.js')],
+    setupFiles: [path.join(repoRoot, 'testing/unit/client/setup.js')],
     css: false,
-    include: ['./tests/client/**/*.test.{js,jsx}', '../tests/client/**/*.test.{js,jsx}'],
+    include: ['./testing/unit/client/**/*.test.{js,jsx}', '../testing/unit/client/**/*.test.{js,jsx}'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],
     coverage: {
       provider: 'v8',

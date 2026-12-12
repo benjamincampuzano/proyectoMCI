@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 
 // Configuración de Vitest para el servidor (backend).
-// Usa node environment. Los tests viven en /tests/server.
+// Usa node environment. Los tests viven en /testing/unit/server.
 // El servidor es CommonJS, pero Vitest carga los tests como ESM internamente.
 export default defineConfig({
   resolve: {
@@ -22,8 +22,8 @@ export default defineConfig({
     name: 'server',
     environment: 'node',
     globals: true,
-    setupFiles: [path.join(repoRoot, 'tests/server/setup.js')],
-    include: [path.join(repoRoot, 'tests/server/**/*.test.js')],
+    setupFiles: [path.join(repoRoot, 'testing/unit/server/setup.js')],
+    include: [path.join(repoRoot, 'testing/unit/server/**/*.test.js')],
     exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],
     coverage: {
       provider: 'v8',

@@ -43,8 +43,8 @@ pnpm run manage-users        # Interactive menu for test user management
 pnpm run test:e2e     # Full suite (headless)
 pnpm run test:e2e:ui  # Interactive GUI
 #   Requires both servers running (pnpm start) and the 9 E2E users from
-#   e2e/test-users.json in the database (see e2e/global-setup.js and e2e/utils/api.js).
-#   Sessions are cached in e2e/.auth-state/tokens.json (gitignored) and refreshed
+#   testing/e2e/test-users.json in the database (see testing/e2e/global-setup.js and testing/e2e/utils/api.js).
+#   Sessions are cached in testing/e2e/.auth-state/tokens.json (gitignored) and refreshed
 #   via POST /api/auth/refresh-token when the 30-min JWT nears expiry.
 
 
@@ -66,7 +66,7 @@ pnpm run test:e2e:ui  # Interactive GUI
 Proyecto_Iglesia/
 ├── client/          # React + Vite frontend (ESM, Tailwind, Recharts, React-Leaflet)
 ├── server/          # Node.js + Express API with PostgreSQL via Prisma
-├── scripts/         # (Directory referenced in package.json but not present; see server/scripts for utility scripts)
+├── testing/         # Scripts, pruebas (unit/e2e/manual) y resultados de pruebas
 └── .github/         # CI workflows and Copilot instructions
 ```
 
@@ -134,11 +134,11 @@ Server routes in `server/routes/` map to modules:
 ### Key Conventions
 
 - **Environment files**: `server/.env` for DB credentials, `client/.env` for API URL
-- **Base de datos local**: PostgreSQL 16 en `127.0.0.1:5433` (base `iglesia`). Antes de `pnpm start` ejecútalo: `./scripts/dev-db.sh start` (helper) — ver `docs/DB_LOCAL.md`
+- **Base de datos local**: PostgreSQL 16 en `127.0.0.1:5433` (base `iglesia`). Antes de `pnpm start` ejecútalo: `./testing/scripts/dev/dev-db.sh start` (helper) — ver `docs/DB_LOCAL.md`
 - **Logging**: Frontend uses `client/src/utils/logger.js` to suppress logs in production or via `VITE_DISABLE_LOGS=true`
 - **Commit messages**: Include `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` for automated commits
 - **Permission checks**: Use `hasAnyRole()` helper with `ROLE_GROUPS` constants rather than hardcoded role arrays
-- **Utility scripts**: Check `server/scripts/` for maintenance scripts like token cleanup, audit log cleanup, and user import
+- **Utility scripts**: Check `testing/scripts/server/` for maintenance scripts like token cleanup, audit log cleanup, and user import
 
 ### Repository Documentation
 

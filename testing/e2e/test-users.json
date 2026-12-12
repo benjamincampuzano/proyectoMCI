@@ -1,0 +1,69 @@
+{
+  "password": "E2e!Test2026",
+  "emailDomain": "test.local",
+  "users": [
+    {
+      "id": "admin",
+      "email": "e2e.admin@test.local",
+      "fullName": "E2E Admin",
+      "roles": ["ADMIN"],
+      "modules": {}
+    },
+    {
+      "id": "pastor",
+      "email": "e2e.pastor@test.local",
+      "fullName": "E2E Pastor",
+      "roles": ["PASTOR"],
+      "modules": {}
+    },
+    {
+      "id": "liderDoce",
+      "email": "e2e.liderdoce@test.local",
+      "fullName": "E2E Lider 12",
+      "roles": ["LIDER_DOCE"],
+      "modules": {}
+    },
+    {
+      "id": "liderCelula",
+      "email": "e2e.lidercelula@test.local",
+      "fullName": "E2E Lider Celula",
+      "roles": ["LIDER_CELULA"],
+      "modules": {}
+    },
+    {
+      "id": "discipulo",
+      "email": "e2e.discipulo@test.local",
+      "fullName": "E2E Discipulo",
+      "roles": ["DISCIPULO"],
+      "modules": {}
+    },
+    {
+      "id": "coordinadorArtes",
+      "email": "e2e.coordinador-artes@test.local",
+      "fullName": "E2E Coordinador Artes",
+      "roles": ["DISCIPULO"],
+      "modules": { "coordinating": ["escuela-de-artes"] }
+    },
+    {
+      "id": "subcoordinadorArtes",
+      "email": "e2e.subcoordinador-artes@test.local",
+      "fullName": "E2E Subcoordinador Artes",
+      "roles": ["DISCIPULO"],
+      "modules": { "subCoordinating": ["escuela-de-artes"] }
+    },
+    {
+      "id": "tesoreroArtes",
+      "email": "e2e.tesorero-artes@test.local",
+      "fullName": "E2E Tesorero Artes",
+      "roles": ["DISCIPULO"],
+      "modules": { "treasuring": ["escuela-de-artes"] }
+    },
+    {
+      "id": "coordinadorKids",
+      "email": "e2e.coordinador-kids@test.local",
+      "fullName": "E2E Coordinador Kids",
+      "roles": ["DISCIPULO"],
+      "modules": { "coordinating": ["kids"] }
+    }
+  ]
+}
